@@ -3,14 +3,24 @@ import sys
 import random
 import os
 r = lambda x: int(random.random()*x)
+def gbap(imp,locInImp):
+    return (ord(imp[locInImp//8])>>(7-(locInImp%8)))&1 if locInImp//8 < len(imp) else 0
 programsInList = ["Agent1/Agent.py"]
 designatedBuffer = "messageBuffer.txt"
-globalBitFlipPropabuility = 0.01
-localBitFlipPropabuility = 0.001
-globalBitRepeatPropabuility = 0.001
-localBitRepeatPropabuility = 0.0001
-globalBitDropPropabuility = 0.001
-localBitDropPropabuility = 0.0001
+if True:
+    globalBitFlipPropabuility = 0
+    localBitFlipPropabuility = 0
+    globalBitRepeatPropabuility = 0
+    localBitRepeatPropabuility = 0
+    globalBitDropPropabuility = 0
+    localBitDropPropabuility = 0
+else:
+    globalBitFlipPropabuility = 0.01
+    localBitFlipPropabuility = 0.001
+    globalBitRepeatPropabuility = 0.001
+    localBitRepeatPropabuility = 0.0001
+    globalBitDropPropabuility = 0.001
+    localBitDropPropabuility = 0.0001
 
 def noise(imp, bitFlipPropabuility, bitRepeatPropabuility, bitDropPropabuility):
     ans = []
@@ -18,7 +28,7 @@ def noise(imp, bitFlipPropabuility, bitRepeatPropabuility, bitDropPropabuility):
     while locInImp//8 < len(imp):
         nextbyte = 0
         for i in range(7,-1,-1):
-            nextbit = (ord(imp[locInImp//8])>>(7-(locInImp%8)))&1 if locInImp//8 < len(imp) else 0
+            nextbit = gbap(imp,locInImp)
             locInImp += 1
             if random.random() < bitFlipPropabuility:
                 #print("flip")
@@ -50,12 +60,12 @@ while True:
     inp = getNextGobalPacket()
     nextGlobalPacket = []
     print("packet =",inp)
-    print("bin packet =",[bin(ord(i)) for i in inp])
+    #print("askii values packet =",[ord(i) for i in inp])
     #print()
     for i in programsInList:
         tosend = noise(inp, localBitFlipPropabuility, localBitRepeatPropabuility, localBitDropPropabuility)
         print(f"sending agent {i}", tosend)
-        print("bin tosend =",[bin(ord(i)) for i in tosend])
+        #print("askii values tosend =",[ord(i) for i in tosend])
         result = subprocess.run(
             [sys.executable, i],
             input=tosend,
@@ -66,7 +76,7 @@ while True:
         try:
             rawOut = result.stdout
             print(f"agent {i} said", rawOut)
-            print("bin rawOut =",[bin(ord(i)) for i in rawOut])
+            #print("askii values rawOut =",[ord(i) for i in rawOut])
             programOut = noise(rawOut, globalBitFlipPropabuility, globalBitRepeatPropabuility, globalBitDropPropabuility)
         except Exception as e:
             print(f"oops looks like a program crashed")
