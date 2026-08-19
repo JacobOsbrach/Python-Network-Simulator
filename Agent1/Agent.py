@@ -73,14 +73,112 @@ def huffmanDecode(imp):
     enumerateBits(imp,bufferToOut)
     return bufferToString(buffer)
 
-designatedSaveData = "AgentSaveData.txt"
-with open("Agent1/testFile.txt", "r", encoding="utf-8") as file:
-    fileToSend = file.read()
+def toManChester(data):
+    global buffer
+    buffer = [0]*9
+    buffer.append(0)
+    buffer.append(0)
+    buffer.append(0)
+    buffer.append(1)
+    buffer.append(1)
+    buffer.append(1)
+    def bufferToOut(value,location):
+        global buffer
+        #print(value,end="")
+        if value:
+            buffer.append(1)
+            buffer.append(1)
+            buffer.append(1)
+            buffer.append(0)
+            buffer.append(0)
+            buffer.append(0)
+        else:
+            buffer.append(0)
+            buffer.append(0)
+            buffer.append(0)
+            buffer.append(1)
+            buffer.append(1)
+            buffer.append(1)
+    enumerateBits(data,bufferToOut)
+    #print()
+    for i in range(9):
+        buffer.append(0)
+    #print("buffer =", buffer)
+    return bufferToString(buffer)
 
+def fromManChester(data):
+    global buffer
+    buffer = []
+    def bufferToOut(value,location):
+        global buffer
+        if value:
+            buffer.append(1)
+        else:
+            buffer.append(0)
+    enumerateBits(data,bufferToOut)
+    #print("buffer =", buffer)
+    for i in range(1,len(buffer)-1):
+        if buffer[i-1] != buffer[i] and buffer[i] != buffer[i+1]:
+            buffer[i] = buffer[i+1]
+    #print("cleaned buffer =", buffer)
+
+    last = buffer[0]
+    length = 1
+    onepip = []
+    for i in buffer[1:]:
+        if i != last:
+            #print((length+1)//3, last, "'s from", length)
+            for _ in range((length+1)//3):
+                onepip.append(last)
+            last = i
+            length = 1
+        else:
+            length += 1
+
+    for i in range((length+1)//3):
+        onepip.append(last)
+    #print("onepip =", onepip)
+    
+    i = 0
+    while i < len(onepip):
+        if onepip[i] == 0:
+            i += 1
+        else:
+            i += 1
+            break
+    ans = []
+    while i < len(onepip):
+        ans.append(onepip[i])
+        i += 2
+    #print("ans =", ans)
+    return bufferToString(ans)
+def stripNullValues(data):
+    ans = []
+    off = True
+    for i in data[::-1]:
+        if ord(i) == 0 and off:
+            continue
+        off = False
+        ans.append(i)
+    return "".join(ans[::-1])
+designatedSaveData = "AgentSaveData.txt"
+#with open("Agent1/testFile.txt", "r", encoding="utf-8") as file:
+#    fileToSend = file.read()
+fileToSend = "TEST"
 #print("outgoing data =", fileToSend)
 imput = sys.stdin.read()
-imput = huffmanDecode(imput[:5])
+imput = fromManChester(imput)
+#print("post Manchester imput =", imput)
+#print("_"*30)
+imput = huffmanDecode(imput)
+#print("post huffman imput =", imput, len(imput), [ord(i) for i in imput])
+#print("_"*30)
 if imput == None:
     imput = fileToSend
+imput = stripNullValues(imput)
+print("post stripNullValues imput =", imput)#, len(imput), [ord(i) for i in imput])
+#print("_"*30)
 imput = huffmanEncode(imput)
+imput = toManChester(imput)
 print(imput,end="")
+

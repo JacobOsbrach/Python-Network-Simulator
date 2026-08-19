@@ -28,9 +28,9 @@ buffer = []
 
 programsInList = ["Agent1/Agent.py"]
 designatedBuffer = "messageBuffer.txt"
-packetSize = 6#256
-if True:
-    globalBitFlipPropabuility = 0.01
+packetSize = 256
+if False:
+    globalBitFlipPropabuility = 0
     localBitFlipPropabuility = 0
     globalBitRepeatPropabuility = 0
     localBitRepeatPropabuility = 0
@@ -53,7 +53,7 @@ def noise(imp, bitFlipPropabuility, bitRepeatPropabuility, bitDropPropabuility):
             nextbit = gbap(imp,locInImp)
             locInImp += 1
             if random.random() < bitFlipPropabuility:
-                print("flip")
+                #print("flip")
                 nextbit = 1-nextbit
             if random.random() < bitRepeatPropabuility:
                 #print("repeat")
@@ -88,10 +88,6 @@ while True:
         tosend = noise(inp, localBitFlipPropabuility, localBitRepeatPropabuility, localBitDropPropabuility)
         print(f"sending agent {i}", tosend)
         
-        buffer = []
-        enumerateBits(tosend,bufferToOut)
-        print(buffer)
-        
         #print("askii values tosend =",[ord(i) for i in tosend])
         result = subprocess.run(
             [sys.executable, i],
@@ -103,11 +99,7 @@ while True:
         try:
             rawOut = result.stdout
             print(f"agent {i} said", rawOut)
-        
-            buffer = []
-            enumerateBits(rawOut,bufferToOut)
-            print(buffer)
-        
+            rawOut = "\n".join(rawOut.split("\n")[1:])
             #print("askii values rawOut =",[ord(i) for i in rawOut])
             programOut = noise(rawOut, globalBitFlipPropabuility, globalBitRepeatPropabuility, globalBitDropPropabuility)
         except Exception as e:
@@ -121,10 +113,6 @@ while True:
             nextGlobalPacket[p] = nextGlobalPacket[p]^ord(i)
     writ = "".join(map(chr,nextGlobalPacket))
     print("appending to global out", writ)
-        
-    buffer = []
-    enumerateBits(writ,bufferToOut)
-    print(buffer)
         
     with open(designatedBuffer, "a", encoding="utf-8") as file:
         file.write(writ)
