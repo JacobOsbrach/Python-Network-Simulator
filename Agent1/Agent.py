@@ -1,3 +1,5 @@
+import sys
+
 def gbap(imp,locInImp):
     return (ord(imp[locInImp//8])>>(7-(locInImp%8)))&1 if locInImp//8 < len(imp) else 0
 def enumerateBits(imp,function):
@@ -16,13 +18,6 @@ def bufferToString(buf):
         ans[-1] = ans[-1]|(v<<(7-(p%8)))
     return "".join(map(chr,ans))
 buffer = []
-    
-designatedSaveData = "AgentSaveData.txt"
-with open("testFile.txt", "r", encoding="utf-8") as file:
-    fileToSend = file.read()
-print("outgoing data =", fileToSend)
-imput = input()
-print("incoming data =", imput)
 #code VERRY loosly based on 3 blue 1 browns video https://www.youtube.com/watch?v=b3NxrZOu_CE
 
 def huffmanEncode(data):
@@ -48,7 +43,7 @@ def huffmanEncode(data):
                 loc = loc>>1
                 fliploc = fliploc<<1
     enumerateBits(data,bufferToOut)
-    print("buffer =", buffer)
+    #print("buffer =", buffer)
     return bufferToString(buffer)
 fliplocation=0
 badData = 0
@@ -67,7 +62,7 @@ def huffmanDecode(imp):
     enumerateBits(imp,logOnes)
     if badData == 0 and fliplocation != 0:
         return None
-    print("fliplocation =", fliplocation)
+    #print("fliplocation =", fliplocation)
     #print("imp =", imp)
     imp = imp[:fliplocation//8]+chr(ord(imp[fliplocation//8])^1<<(7-(fliplocation%8)))+imp[fliplocation//8+1:]
     buffer = []
@@ -78,7 +73,14 @@ def huffmanDecode(imp):
     enumerateBits(imp,bufferToOut)
     return bufferToString(buffer)
 
+designatedSaveData = "AgentSaveData.txt"
+with open("Agent1/testFile.txt", "r", encoding="utf-8") as file:
+    fileToSend = file.read()
 
-
-
-print(1,end="")
+#print("outgoing data =", fileToSend)
+imput = sys.stdin.read()
+imput = huffmanDecode(imput[:5])
+if imput == None:
+    imput = fileToSend
+imput = huffmanEncode(imput)
+print(imput,end="")

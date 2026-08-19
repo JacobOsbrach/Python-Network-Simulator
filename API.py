@@ -5,10 +5,32 @@ import os
 r = lambda x: int(random.random()*x)
 def gbap(imp,locInImp):
     return (ord(imp[locInImp//8])>>(7-(locInImp%8)))&1 if locInImp//8 < len(imp) else 0
+def enumerateBits(imp,function):
+    locInImp = 0      
+    while locInImp//8 < len(imp):
+        nextbyte = 0
+        for i in range(7,-1,-1):
+            nextbit = gbap(imp,locInImp) if locInImp//8 < len(imp) else 0/0
+            function(nextbit,locInImp)
+            locInImp += 1
+def bufferToString(buf):
+    ans = []
+    for p, v in enumerate(buf):
+        if p%8 == 0:
+            ans.append(0)
+        ans[-1] = ans[-1]|(v<<(7-(p%8)))
+    return "".join(map(chr,ans))
+def bufferToOut(value,location):
+    global buffer
+    if location > 1 and len(bin(location)) == len(bin(location-1)):
+        buffer.append(value)
+buffer = []
+
 programsInList = ["Agent1/Agent.py"]
 designatedBuffer = "messageBuffer.txt"
+packetSize = 6#256
 if True:
-    globalBitFlipPropabuility = 0
+    globalBitFlipPropabuility = 0.01
     localBitFlipPropabuility = 0
     globalBitRepeatPropabuility = 0
     localBitRepeatPropabuility = 0
@@ -31,7 +53,7 @@ def noise(imp, bitFlipPropabuility, bitRepeatPropabuility, bitDropPropabuility):
             nextbit = gbap(imp,locInImp)
             locInImp += 1
             if random.random() < bitFlipPropabuility:
-                #print("flip")
+                print("flip")
                 nextbit = 1-nextbit
             if random.random() < bitRepeatPropabuility:
                 #print("repeat")
@@ -48,10 +70,10 @@ def noise(imp, bitFlipPropabuility, bitRepeatPropabuility, bitDropPropabuility):
 def getNextGobalPacket():
     with open(designatedBuffer, "r", encoding="utf-8") as file:
         imp = file.read()
-    if len(imp) < 256:
-        imp = imp+noise(chr(0)*(256-len(imp)), globalBitFlipPropabuility, globalBitRepeatPropabuility, globalBitDropPropabuility)
-    packet = imp[:256]
-    remainder = imp[256:]
+    if len(imp) < packetSize:
+        imp = imp+noise(chr(0)*(packetSize-len(imp)), globalBitFlipPropabuility, globalBitRepeatPropabuility, globalBitDropPropabuility)
+    packet = imp[:packetSize]
+    remainder = imp[packetSize:]
     with open(designatedBuffer, "w", encoding="utf-8") as file:
         file.write(remainder)
     return packet
@@ -65,6 +87,11 @@ while True:
     for i in programsInList:
         tosend = noise(inp, localBitFlipPropabuility, localBitRepeatPropabuility, localBitDropPropabuility)
         print(f"sending agent {i}", tosend)
+        
+        buffer = []
+        enumerateBits(tosend,bufferToOut)
+        print(buffer)
+        
         #print("askii values tosend =",[ord(i) for i in tosend])
         result = subprocess.run(
             [sys.executable, i],
@@ -76,6 +103,11 @@ while True:
         try:
             rawOut = result.stdout
             print(f"agent {i} said", rawOut)
+        
+            buffer = []
+            enumerateBits(rawOut,bufferToOut)
+            print(buffer)
+        
             #print("askii values rawOut =",[ord(i) for i in rawOut])
             programOut = noise(rawOut, globalBitFlipPropabuility, globalBitRepeatPropabuility, globalBitDropPropabuility)
         except Exception as e:
@@ -87,9 +119,15 @@ while True:
             if len(nextGlobalPacket) <= p:
                 nextGlobalPacket.append(0)
             nextGlobalPacket[p] = nextGlobalPacket[p]^ord(i)
-    print("appending to global out", "".join(map(chr,nextGlobalPacket)))
+    writ = "".join(map(chr,nextGlobalPacket))
+    print("appending to global out", writ)
+        
+    buffer = []
+    enumerateBits(writ,bufferToOut)
+    print(buffer)
+        
     with open(designatedBuffer, "a", encoding="utf-8") as file:
-        file.write("".join(map(chr,nextGlobalPacket)))
+        file.write(writ)
     print()
     if input("would you like to stop the experiment yes = 'yes'") == "yes":
         break
