@@ -93,7 +93,8 @@ while True:
             [sys.executable, i],
             input=tosend,
             capture_output=True,
-            text=True
+            text=True,
+            encoding="latin-1"
         )
         
         try:
