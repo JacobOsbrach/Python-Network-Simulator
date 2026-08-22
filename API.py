@@ -26,8 +26,11 @@ def bufferToOut(value,location):
         buffer.append(value)
 buffer = []
 
-programsInList = ["Agent1/Agent.py"]
+programsInList = ["Agent2/Agent.py"]
 designatedBuffer = "messageBuffer.txt"
+networkLines = [""]*5
+networkLines[0] = "test"
+listeners = [["Agent2/Agent.py"], ["Agent2/Agent.py"], ["Agent2/Agent.py"], ["Agent2/Agent.py"], ["Agent2/Agent.py"]]
 packetSize = 256
 if False:
     globalBitFlipPropabuility = 0
@@ -67,56 +70,57 @@ def noise(imp, bitFlipPropabuility, bitRepeatPropabuility, bitDropPropabuility):
     #print(list(map(lambda x:bin(ord(x)),ans)))
     return "".join(ans)
                 
-def getNextGobalPacket():
-    with open(designatedBuffer, "r", encoding="utf-8") as file:
-        imp = file.read()
+def getNextGobalPacket(networkNumber):
+    imp = networkLines[networkNumber]
     if len(imp) < packetSize:
         imp = imp+noise(chr(0)*(packetSize-len(imp)), globalBitFlipPropabuility, globalBitRepeatPropabuility, globalBitDropPropabuility)
     packet = imp[:packetSize]
     remainder = imp[packetSize:]
-    with open(designatedBuffer, "w", encoding="utf-8") as file:
-        file.write(remainder)
+    networkLines[networkNumber] = remainder
     return packet
 
 while True:
-    inp = getNextGobalPacket()
-    nextGlobalPacket = []
-    print("packet =",inp)
-    #print("askii values packet =",[ord(i) for i in inp])
-    #print()
-    for i in programsInList:
-        tosend = noise(inp, localBitFlipPropabuility, localBitRepeatPropabuility, localBitDropPropabuility)
-        print(f"sending agent {i}", tosend)
-        
-        #print("askii values tosend =",[ord(i) for i in tosend])
-        result = subprocess.run(
-            [sys.executable, i],
-            input=tosend,
-            capture_output=True,
-            text=True,
-            encoding="latin-1"
-        )
-        
-        try:
-            rawOut = result.stdout
-            print(f"agent {i} said", rawOut)
-            rawOut = "\n".join(rawOut.split("\n")[1:])
-            #print("askii values rawOut =",[ord(i) for i in rawOut])
-            programOut = noise(rawOut, globalBitFlipPropabuility, globalBitRepeatPropabuility, globalBitDropPropabuility)
-        except Exception as e:
-            print(f"oops looks like a program crashed")
-            print("Got Error:")
-            print(e)
-            break
-        for p, i in enumerate(programOut):
-            if len(nextGlobalPacket) <= p:
-                nextGlobalPacket.append(0)
-            nextGlobalPacket[p] = nextGlobalPacket[p]^ord(i)
-    writ = "".join(map(chr,nextGlobalPacket))
-    print("appending to global out", writ)
-        
-    with open(designatedBuffer, "a", encoding="utf-8") as file:
-        file.write(writ)
-    print()
+    lineWrights = [[] for _ in range(len(networkLines))]
+    for j in range(len(networkLines)):
+        inp = getNextGobalPacket(j)
+        print(f"line {j} packet =",inp)
+        #print("askii values packet =",[ord(i) for i in inp])
+        #print()
+        for i in listeners[j]:
+            tosend = noise(inp, localBitFlipPropabuility, localBitRepeatPropabuility, localBitDropPropabuility)
+            tosend = str(j)+"\n"+tosend
+            print(f"sending agent {i}", tosend)
+            
+            #print("askii values tosend =",[ord(i) for i in tosend])
+            result = subprocess.run(
+                [sys.executable, i],
+                input=tosend,
+                capture_output=True,
+                text=True
+            )
+            
+            try:
+                rawOut = result.stdout
+                print(f"agent {i} said", rawOut)
+                splt = rawOut.split("\n")
+                line = int(splt[1])
+                rawOut = "\n".join(splt[2:])
+                #print("askii values rawOut =",[ord(i) for i in rawOut])
+                programOut = noise(rawOut, globalBitFlipPropabuility, globalBitRepeatPropabuility, globalBitDropPropabuility)
+                #print(f"programOut =", programOut)
+            except Exception as e:
+                print(f"oops looks like a program crashed")
+                print("Got Error:")
+                print(e)
+                0/0
+            for p, i in enumerate(programOut):
+                if len(lineWrights[line]) <= p:
+                    lineWrights[line].append(0)
+                lineWrights[line][p] = lineWrights[line][p]^ord(i)
+        print()
+    for j in range(len(networkLines)):
+        networkLines[j] = "".join(map(chr,lineWrights[j]))
+    print("networkLines =", networkLines)
+    print("-"*30)
     if input("would you like to stop the experiment yes = 'yes'") == "yes":
         break
