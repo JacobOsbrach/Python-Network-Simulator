@@ -19,8 +19,13 @@ output:
 """one line that is purely for debugging and will be thrown away after being printed to the screen
 a new line followed by the network line number as an it for the network line you wish to wright to(please respect an agreed appon network topology i do not enforce writhing to arbitry lines but I will if you start to abuse this)
 a new line followed by the bytes you wish to push to the network line"""
+notice:
+for every input you are receiving/subscribed to you will be called once meaning if you try to wright to the same line each time you will collide with yourelf
+also there is no persistance of variables between calls if you wish to pass information from one call to another you must wright it to a file(preferably in your designated AgentSaveData.txt because it is set up in the .gitignore) and retreave it next time
+lastly do not wright infinit loops else your program will halt the exection of the entire everything as we can only continue once your program finishes
 
 how noise works:
 every time you pass bytes to a network line each bit has a globalBitFlipPropabuility chance to be fliped before being written, a globalBitRepeatPropabuility chance to be written again, and a globalBitDropPropabuility to be skipped
 WARNING -> if multiple programs attemp to wright to a line at the same time the outputs will be xored together before being appended to the network line q likely resulting in a uninteligable mess
 lastly before receiving any input from the network line each program will get personalized noise using the local variants of all the Propabuility variables from before
+
