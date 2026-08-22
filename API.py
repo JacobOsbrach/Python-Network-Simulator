@@ -1,3 +1,18 @@
+listeners = [["testNetworkAgent/Agent.py"], ["testNetworkAgent/Agent.py"], ["testNetworkAgent/Agent.py"], ["testNetworkAgent/Agent.py"], ["testNetworkAgent/Agent.py"]]
+if False:
+    globalBitFlipPropabuility = 0
+    localBitFlipPropabuility = 0
+    globalBitRepeatPropabuility = 0
+    localBitRepeatPropabuility = 0
+    globalBitDropPropabuility = 0
+    localBitDropPropabuility = 0
+else:
+    globalBitFlipPropabuility = 0.01
+    localBitFlipPropabuility = 0.001
+    globalBitRepeatPropabuility = 0.001
+    localBitRepeatPropabuility = 0.0001
+    globalBitDropPropabuility = 0.001
+    localBitDropPropabuility = 0.0001
 import subprocess
 import sys
 import random
@@ -26,26 +41,10 @@ def bufferToOut(value,location):
         buffer.append(value)
 buffer = []
 
-programsInList = ["Agent2/Agent.py"]
 designatedBuffer = "messageBuffer.txt"
-networkLines = [""]*5
+networkLines = [""]*len(listeners)
 networkLines[0] = "test"
-listeners = [["Agent2/Agent.py"], ["Agent2/Agent.py"], ["Agent2/Agent.py"], ["Agent2/Agent.py"], ["Agent2/Agent.py"]]
 packetSize = 256
-if False:
-    globalBitFlipPropabuility = 0
-    localBitFlipPropabuility = 0
-    globalBitRepeatPropabuility = 0
-    localBitRepeatPropabuility = 0
-    globalBitDropPropabuility = 0
-    localBitDropPropabuility = 0
-else:
-    globalBitFlipPropabuility = 0.01
-    localBitFlipPropabuility = 0.001
-    globalBitRepeatPropabuility = 0.001
-    localBitRepeatPropabuility = 0.0001
-    globalBitDropPropabuility = 0.001
-    localBitDropPropabuility = 0.0001
 
 def noise(imp, bitFlipPropabuility, bitRepeatPropabuility, bitDropPropabuility):
     ans = []
