@@ -1,14 +1,14 @@
 from NetworkGUI import NetworkGUI
 
 listeners = [
-    ["testNetworkAgent/Agent.py"],
-    ["testNetworkAgent/Agent.py"],
-    ["testNetworkAgent/Agent.py"],
-    ["testNetworkAgent/Agent.py"],
-    ["testNetworkAgent/Agent.py"]
+    [],
+    ["testNetworkAgent1.Agent", "testNetworkAgent2.Agent"],
+    ["testNetworkAgent2.Agent", "testNetworkAgent3.Agent"],
+    [],
+    []
 ]
 
-if False:
+if True:
     globalBitFlipPropabuility = 0
     localBitFlipPropabuility = 0
     globalBitRepeatPropabuility = 0
@@ -179,7 +179,7 @@ while True:
             )
 
             result = subprocess.run(
-                [sys.executable, i],
+                [sys.executable, "-m", i],
                 input=tosend,
                 capture_output=True,
                 text=True,
