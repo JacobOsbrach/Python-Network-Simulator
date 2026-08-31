@@ -1,4 +1,5 @@
 from NetworkGUI import NetworkGUI
+import Layers
 
 listeners = [
     [],
@@ -80,7 +81,6 @@ buffer = []
 designatedBuffer = "messageBuffer.txt"
 
 networkLines = [""] * len(listeners)
-networkLines[0] = "test"
 
 packetSize = 256
 
@@ -212,9 +212,11 @@ while True:
 
                 continue
 
+            agentMessage = rawOut.split("\n")[0]
+
             gui.update_line(
                 j,
-                "Agent responded"
+                agentMessage
             )
 
             try:
