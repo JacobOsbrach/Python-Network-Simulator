@@ -1,7 +1,7 @@
 import sys
-
-sys.stdin.reconfigure(encoding="latin-1")
-sys.stdout.reconfigure(encoding="latin-1")
+#does not work on my computer
+#sys.stdin.reconfigure(encoding="latin-1")
+#sys.stdout.reconfigure(encoding="latin-1")
 
 
 def gbap(imp,locInImp):
@@ -248,12 +248,49 @@ def stripNullValues(data):
         ans.append(i)
 
     return "".join(ans[::-1])
+buffer2 = []
+def prittyHuffmanEncode(data):
+    global buffer
+    global buffer2
+    norm = huffmanEncode(data)
+    buffer = []
+    buffer2 = []
+
+    def bufferToOut(value,location):
+        global buffer
+        global buffer2
+
+        if location == 0 or location == 1 or len(bin(location)) != len(bin(location-1)):
+            buffer2.append(value)
+        else:
+            buffer.append(value)
+
+    enumerateBits(norm,bufferToOut)
+    zeroPad = (0 if len(bin(len(buffer)+len(buffer2))) != len(bin(len(buffer)+len(buffer2)-1)) else 2**(len(bin(len(buffer)+len(buffer2)))-2)-(len(buffer)+len(buffer2)))
+    return bufferToString(buffer+[0]*zeroPad+buffer2)
+def prittyHuffmanDecode(data):
+    global buffer
+    global buffer2
+    buffer = []
+
+    def bufferToOut(value,location):
+        global buffer
+        buffer.append(value)
+
+    enumerateBits(data,bufferToOut)
+    buffer2 = buffer[-(len(bin(len(buffer)))-2):]
+    buffer = buffer[:-len(buffer2)]
+    p = 0
+    for i in buffer2:
+        buffer.insert(p,i)
+        p = p<<1 if p != 0 else 1
+    norm = huffmanDecode(bufferToString(buffer))
+    return norm
 
 
 def layer1Send(flaverText, network, message):
     if message != "":
-        message = huffmanEncode(message)
-        message = toManChester(message)
+        message = "".join(prittyHuffmanEncode(message[i:i+254]+(chr(0)*(254-len(message[i:i+254])))) for i in range((len(message)+253)//254))
 
     print(flaverText + "\n" + str(network) + "\n" + message, end="")
 
@@ -262,13 +299,12 @@ def layer1Reseave():
     imput = sys.stdin.read()
 
     network = int(imput.split("\n")[0])
-    message = "\n".join(imput.split("\n")[1:])
+    ogmessage = "\n".join(imput.split("\n")[1:])
 
-    message = fromManChester(message)
-    message = huffmanDecode(message)
+    message = prittyHuffmanDecode(ogmessage)
 
     if message == None:
-        return [" | detected uncorrectable data", network, None]
+        return [" | detected uncorrectable data "+ogmessage+"|"+str(len(ogmessage)), network, None]
 
     message = stripNullValues(message)
 

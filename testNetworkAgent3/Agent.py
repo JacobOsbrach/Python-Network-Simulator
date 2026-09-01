@@ -7,4 +7,4 @@ bufferFile = "testNetworkAgent3/AgentSaveData.txt"
 imput = Layers.layer3Reseave(myIP, bufferFile, None)
 if imput == None:
     sys.exit()
-Layers.layer3Send(imput[0], None, None, routingTable)
+Layers.layer3Send(imput[0]+"| reseaved "+str(imput[2]), None, None, routingTable)

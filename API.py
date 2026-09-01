@@ -17,12 +17,12 @@ if True:
     globalBitDropPropabuility = 0
     localBitDropPropabuility = 0
 else:
-    globalBitFlipPropabuility = 0.01
-    localBitFlipPropabuility = 0.001
-    globalBitRepeatPropabuility = 0.001
-    localBitRepeatPropabuility = 0.0001
-    globalBitDropPropabuility = 0.001
-    localBitDropPropabuility = 0.0001
+    globalBitFlipPropabuility = 1/(256*8*4)
+    localBitFlipPropabuility = 1/(256*8*4)
+    globalBitRepeatPropabuility = 0
+    localBitRepeatPropabuility = 0
+    globalBitDropPropabuility = 0
+    localBitDropPropabuility = 0
 
 import subprocess
 import sys
@@ -173,10 +173,7 @@ while True:
 
             tosend = str(j) + "\n" + tosend
 
-            print(
-                f"sending agent {i}",
-                tosend
-            )
+            print(f"sending agent {i}\n{tosend}")
 
             result = subprocess.run(
                 [sys.executable, "-m", i],
@@ -188,10 +185,7 @@ while True:
 
             rawOut = result.stdout
 
-            print(
-                f"agent {i} said",
-                rawOut
-            )
+            print(f"agent {i} said\n{rawOut}")
 
             if result.stderr:
                 print(
