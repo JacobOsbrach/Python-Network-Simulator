@@ -289,171 +289,173 @@ def prittyHuffmanDecode(data):
 
 
 def layer1Send(flaverText, network, message):
+    newmessage = ""
     if message != "":
-        message = "".join(prittyHuffmanEncode(message[i:i+254]+(chr(0)*(254-len(message[i:i+254])))) for i in range((len(message)+253)//254))
-
-    print(flaverText + "\n" + str(network) + "\n" + message, end="")
+        newmessage = "".join([prittyHuffmanEncode(message[i:i+254]+(chr(0)*(254-len(message[i:i+254])))) for i in range((len(message)+253)//254)])
+    print(flaverText + "\n" + " ".join(map(str,network)) + "\n" + newmessage, end="")
 
 
 def layer1Reseave():
     imput = sys.stdin.read()
-
     network = int(imput.split("\n")[0])
     ogmessage = "\n".join(imput.split("\n")[1:])
-
+    ogmessage = ogmessage[:256]
     message = prittyHuffmanDecode(ogmessage)
-
     if message == None:
-        return [" | detected uncorrectable data "+ogmessage+"|"+str(len(ogmessage)), network, None]
-
+        return [" | detected uncorrectable data "+ogmessage+"|"+str(len(ogmessage)), network, False, None, None]
     message = stripNullValues(message)
+    return ["", network, True, message, None]
 
-    return ["", network, message]
 
-
-def layer2Send(flaverText, network, oldMessage, targetIP):
-    message = targetIP + "," + oldMessage
-
+def layer2Send(flaverText, network, oldMessage, targetIP, myIP):
+    message = targetIP + "," + myIP + "," + oldMessage
     newMessage = "$s" + message.replace("$", "$$") + "$e"
-
     layer1Send(flaverText, network, newMessage)
-
 
 def layer2Reseave(myIP, bufferFile):
     imput = layer1Reseave()
-
-    if imput[2] == None:
+    if not(imput[2]):
         return imput
-
     # Open the buffer file.
     # "a+" creates the file if it does not already exist.
-    with open(bufferFile, "a+", encoding="latin-1") as file:
+    with open(bufferFile, "r") as file:
         file.seek(0)
-        imput[2] = imput[2] + file.read()
-
-    if imput[2] and imput[2][-1] == "$":
+        imput[3] = imput[3] + file.read()
+    if imput[3] and imput[3][-1] == "$":
         with open(bufferFile, "w", encoding="latin-1") as file:
-            file.write(imput[2])
-
+            file.write(imput[3])
         return [
             imput[0] + " | layer 2 is waiting for more input",
             imput[1],
+            False,
+            None,
             None
         ]
-
     message = []
-
     i = 0
     logging = False
-
-    while i < len(imput[2]):
-
-        if imput[2][i] == "$":
-
-            if i + 1 < len(imput[2]):
-
-                if imput[2][i + 1] == "$":
+    while i < len(imput[3]):
+        if imput[3][i] == "$":
+            if i + 1 < len(imput[3]):
+                if imput[3][i + 1] == "$":
                     message.append("$")
-
-                elif imput[2][i + 1] == "s":
+                elif imput[3][i + 1] == "s":
                     logging = True
-
-                elif imput[2][i + 1] == "e":
+                elif imput[3][i + 1] == "e":
                     logging = False
-
-                    with open(bufferFile, "w", encoding="latin-1") as file:
-                        file.write(imput[2][i + 2:])
-
+                    with open(bufferFile, "w") as file:
+                        file.write(imput[3][i + 2:])
                     break
-
                 i += 1
-
         elif logging:
-            message.append(imput[2][i])
-
+            message.append(imput[3][i])
         i += 1
-
     message = "".join(message)
-
-    if logging:
-
+    if logging or len(message) == 0:
         imput[0] = imput[0] + " | layer 2 is stashing some input"
-
         with open(bufferFile, "w", encoding="latin-1") as file:
             file.write(message)
-
         return [
             imput[0] + " | layer 2 is waiting for more input",
             imput[1],
+            False,
+            None,
             None
         ]
-
-    imput[0] = imput[0] + " | layer 2 message = " + message.replace(
-        "\n",
-        "$n"
-    )
+    imput[0] = imput[0] + " | layer 2 message = " + message.replace("\n", "$n")
 
     sp = message.split(",")
 
-    if sp[0] == myIP:
-        return (
+    if (sp[0] == myIP or sp[0] == "0.0.0.0") and sp[1] != myIP:
+        return [
             imput[0] + " | layer 2 reseaved for self",
             imput[1],
-            ",".join(sp[1:])
-        )
+            True,
+            ",".join(sp[2:]),
+            sp[1]
+        ]
 
     return [
         imput[0] + " | layer 2 dropped it",
         imput[1],
-        None
+        False,
+        ",".join(sp[2:]),
+        sp[1]
     ]
 
 
-def layer3Send(flaverText, oldMessage, targetIP, routingTable):
-
+def layer3Send(flaverText, oldMessage, targetIP, routingTableFileName, myIP, skipLine = -1, overRideSender = None):
+    if overRideSender == None:
+        overRideSender = myIP
+    with open(routingTableFileName, "r") as file:
+        contenc = file.read()
+        if len(contenc) and contenc[0] == "{":
+            routingTable = eval(contenc)
+    if len(contenc) == 0 or contenc[0] != "{":
+        routingTable = {}
+        with open(routingTableFileName, "w") as file:
+            file.write(str(routingTable))
+            
     if targetIP == None:
-        layer1Send(flaverText, 0, "")
+        layer1Send(flaverText, [0], "")
         return
 
-    newMessage = targetIP + "," + oldMessage
+    newMessage = targetIP + "," + overRideSender + "," + oldMessage
 
     layer2Send(
         flaverText,
-        routingTable[targetIP][0],
+        [routingTable[targetIP][0]] if targetIP in routingTable else [i for i in list(range(10)) if i != skipLine],
         newMessage,
-        routingTable[targetIP][1]
+        routingTable[targetIP][1] if targetIP in routingTable else "0.0.0.0",
+        myIP
     )
 
 
 # Returning None means you are sending something
-def layer3Reseave(myIP, bufferFile, routingTable):
-
+def layer3Reseave(myIP, bufferFile, routingTableFileName, beARouter):
+    with open(routingTableFileName, "r") as file:
+        contenc = file.read()
+        if len(contenc) and contenc[0] == "{":
+            routingTable = eval(contenc)
+    if len(contenc) == 0 or contenc[0] != "{":
+        routingTable = {}
+        with open(routingTableFileName, "w") as file:
+            file.write(str(routingTable))
     # Receive from layer 2
     imput = layer2Reseave(myIP, bufferFile)
 
-    if imput[2] == None:
+    if imput[3] == None:
         return imput
-
-    sp = imput[2].split(",")
+    sp = imput[3].split(",")
+    if imput[4]:
+        routingTable[imput[4]] = [imput[1],imput[4]]
+        routingTable[sp[1]] = [imput[1],imput[4]]
+        with open(routingTableFileName, "w") as file:
+            file.write(str(routingTable))
+    
+    if not(imput[2]):
+        return imput
 
     # Message is intended for this agent
     if sp[0] == myIP:
-        return (
+        return [
             imput[0] + " | layer 3 reseaved for self",
             imput[1],
-            ",".join(sp[1:])
-        )
+            False,
+            ",".join(sp[2:]),
+            None
+        ]
 
     # Forward message if this agent is acting as a router
-    if (
-        routingTable != None
-        and imput[1] != routingTable[sp[0]][0]
-    ):
+    if (beARouter and (sp[0] not in routingTable or imput[1] != routingTable[sp[0]][0])):
         layer3Send(
             imput[0] + " | layer 3 to resending out",
-            ",".join(sp[1:]),
+            ",".join(sp[2:]),
             sp[0],
-            routingTable
+            routingTableFileName,
+            myIP,
+            imput[1],
+            sp[1]
         )
 
         return None
@@ -462,5 +464,7 @@ def layer3Reseave(myIP, bufferFile, routingTable):
     return [
         imput[0] + " | layer 3 dropped it",
         imput[1],
+        False,
+        None,
         None
     ]

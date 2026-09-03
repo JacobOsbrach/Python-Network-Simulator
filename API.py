@@ -8,6 +8,11 @@ listeners = [
     [],
     []
 ]
+leagleTalkingPorts = {
+    "testNetworkAgent1.Agent":{1},
+    "testNetworkAgent2.Agent":{1,2},
+    "testNetworkAgent3.Agent":{2}
+}
 
 if True:
     globalBitFlipPropabuility = 0
@@ -140,153 +145,71 @@ def getNextGobalPacket(networkNumber):
 
 
 while True:
-
-    lineWrights = [
-        []
-        for _ in range(len(networkLines))
-    ]
-
+    lineWrights = [[] for _ in range(len(networkLines))]
     for j in range(len(networkLines)):
-
         inp = getNextGobalPacket(j)
-
         print(f"line {j} packet =", inp)
-
-        gui.update_line(
-            j,
-            "Packet received"
-        )
-
+        gui.update_line(j, "Packet received")
         for i in listeners[j]:
-
-            gui.update_line(
-                j,
-                f"Sending to {i}"
-            )
-
+            gui.update_line(j,f"Sending to {i}")
             tosend = noise(
                 inp,
                 localBitFlipPropabuility,
                 localBitRepeatPropabuility,
                 localBitDropPropabuility
             )
-
             tosend = str(j) + "\n" + tosend
-
             print(f"sending agent {i}\n{tosend}")
-
             result = subprocess.run(
                 [sys.executable, "-m", i],
                 input=tosend,
                 capture_output=True,
-                text=True,
-                encoding="latin-1"
+                text=True#,
+                #encoding="latin-1"
             )
-
             rawOut = result.stdout
-
-            print(f"agent {i} said\n{rawOut}")
-
+            print(f"agent {i} said\n{rawOut}")#\n{[rawOut]}")
             if result.stderr:
-                print(
-                    f"agent {i} error:",
-                    result.stderr
-                )
-
+                print(f"agent {i} error:",result.stderr)
             if not rawOut.strip():
-                print(
-                    f"Agent {i} did not return any output."
-                )
-
-
-                gui.update_line(
-                    j,
-                    "Agent returned no output"
-                )
-
+                print(f"Agent {i} did not return any output.")
+                gui.update_line(j, "Agent returned no output")
                 continue
-
             agentMessage = rawOut.split("\n")[0]
-
-            gui.update_line(
-                j,
-                agentMessage
-            )
-
+            gui.update_line(j, agentMessage)
             try:
                 splt = rawOut.split("\n")
-
                 if len(splt) < 3:
-
-                    print(
-                        f"Agent {i} returned an unexpected format."
-                    )
-
-                    print(
-                        "Expected: debug line, network line number, data"
-                    )
-                    gui.update_line(
-                        j,
-                        "Invalid Agent response"
-                    )
-
+                    print(f"Agent {i} returned an unexpected format.")
+                    print("Expected: debug line, network line number, data")
+                    gui.update_line(j,"Invalid Agent response")
                     continue
-
-                line = int(splt[1])
-
+                lines = list(map(int,splt[1].split(" ")))
                 rawOut = "\n".join(splt[2:])
-
                 programOut = noise(
                     rawOut,
                     globalBitFlipPropabuility,
                     globalBitRepeatPropabuility,
                     globalBitDropPropabuility
                 )
-
+                #print(f"programOut =\n{programOut}\n{[programOut]}")
             except Exception as e:
-                print(
-                    "Error processing Agent output:"
-                )
-
+                print("Error processing Agent output:")
                 print(e)
-
-                gui.update_line(
-                    j,
-                    "Error processing Agent"
-                )
-
+                gui.update_line(j, "Error processing Agent")
                 continue
-
-            for p, i in enumerate(programOut):
-
-                if len(lineWrights[line]) <= p:
-                    lineWrights[line].append(0)
-
-                lineWrights[line][p] = (
-                    lineWrights[line][p] ^ ord(i)
-                )
-
+            for line in lines:
+                if line not in leagleTalkingPorts[i]:
+                    continue
+                for p, k in enumerate(programOut):
+                    if len(lineWrights[line]) <= p:
+                        lineWrights[line].append(0)
+                    lineWrights[line][p] = (lineWrights[line][p] ^ ord(k))
         print()
-
     for j in range(len(networkLines)):
-
-        networkLines[j] = "".join(
-            map(chr, lineWrights[j])
-        )
-
-        gui.update_line(
-            j,
-            "Waiting for next packet"
-        )
-
-    print(
-        "networkLines =",
-        networkLines
-    )
-
+        networkLines[j] = "".join(map(chr, lineWrights[j]))
+        gui.update_line(j,"Waiting for next packet")
+    print("networkLines =",networkLines)
     print("-" * 30)
-
-    if input(
-        "would you like to stop the experiment yes = 'yes'"
-    ) == "yes":
+    if input("would you like to stop the experiment yes = 'yes'") == "yes":
         break
