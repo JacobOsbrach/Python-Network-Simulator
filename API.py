@@ -1,4 +1,5 @@
 from NetworkGUI import NetworkGUI
+from tkinter import messagebox
 import Layers
 
 listeners = [
@@ -211,5 +212,17 @@ while True:
         gui.update_line(j,"Waiting for next packet")
     print("networkLines =",networkLines)
     print("-" * 30)
-    if input("would you like to stop the experiment yes = 'yes'") == "yes":
+    if messagebox.askyesno(
+            "Network Simulation",
+            "Would you like to stop the experiment?"
+    ):
         break
+
+gui.update_agent(1, "Idle")
+gui.update_agent(2, "Idle")
+gui.update_agent(3, "Idle")
+
+gui.update_line(1, "Idle")
+gui.update_line(2, "Idle")
+
+gui.keep_alive()
