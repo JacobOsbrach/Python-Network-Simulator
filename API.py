@@ -1,6 +1,21 @@
-from NetworkGUI import NetworkGUI
+from pathlib import Path
 from tkinter import messagebox
 import Layers
+
+computerSpecificStuffFile = "computerSpecific.txt"
+defaultComputerSpecificStuff = """useGUI = False"""
+
+file = Path(computerSpecificStuffFile)
+
+if not file.exists():
+    file.touch()
+    with open(computerSpecificStuffFile, "w") as f:
+        f.write(defaultComputerSpecificStuff)
+with open(computerSpecificStuffFile, "r") as f:
+    exec(f.read())
+    
+if useGUI:
+    from NetworkGUI import NetworkGUI
 
 listeners = [
     [],
@@ -91,7 +106,8 @@ networkLines = [""] * len(listeners)
 packetSize = 256
 
 # Start GUI
-gui = NetworkGUI(len(networkLines))
+if useGUI:
+    gui = NetworkGUI(len(networkLines))
 
 
 def noise(
@@ -150,9 +166,11 @@ while True:
     for j in range(len(networkLines)):
         inp = getNextGobalPacket(j)
         print(f"line {j} packet =", inp)
-        gui.update_line(j, "Packet received")
+        if useGUI:
+            gui.update_line(j, "Packet received")
         for i in listeners[j]:
-            gui.update_line(j,f"Sending to {i}")
+            if useGUI:
+                gui.update_line(j,f"Sending to {i}")
             tosend = noise(
                 inp,
                 localBitFlipPropabuility,
@@ -174,16 +192,19 @@ while True:
                 print(f"agent {i} error:",result.stderr)
             if not rawOut.strip():
                 print(f"Agent {i} did not return any output.")
-                gui.update_line(j, "Agent returned no output")
+                if useGUI:
+                    gui.update_line(j, "Agent returned no output")
                 continue
             agentMessage = rawOut.split("\n")[0]
-            gui.update_line(j, agentMessage)
+            if useGUI:
+                gui.update_line(j, agentMessage)
             try:
                 splt = rawOut.split("\n")
                 if len(splt) < 3:
                     print(f"Agent {i} returned an unexpected format.")
                     print("Expected: debug line, network line number, data")
-                    gui.update_line(j,"Invalid Agent response")
+                    if useGUI:
+                        gui.update_line(j,"Invalid Agent response")
                     continue
                 lines = list(map(int,splt[1].split(" ")))
                 rawOut = "\n".join(splt[2:])
@@ -197,7 +218,8 @@ while True:
             except Exception as e:
                 print("Error processing Agent output:")
                 print(e)
-                gui.update_line(j, "Error processing Agent")
+                if useGUI:
+                    gui.update_line(j, "Error processing Agent")
                 continue
             for line in lines:
                 if line not in leagleTalkingPorts[i]:
@@ -209,7 +231,8 @@ while True:
         print()
     for j in range(len(networkLines)):
         networkLines[j] = "".join(map(chr, lineWrights[j]))
-        gui.update_line(j,"Waiting for next packet")
+        if useGUI:
+            gui.update_line(j,"Waiting for next packet")
     print("networkLines =",networkLines)
     print("-" * 30)
     if messagebox.askyesno(
@@ -217,12 +240,12 @@ while True:
             "Would you like to stop the experiment?"
     ):
         break
+if useGUI:
+    gui.update_agent(1, "Idle")
+    gui.update_agent(2, "Idle")
+    gui.update_agent(3, "Idle")
 
-gui.update_agent(1, "Idle")
-gui.update_agent(2, "Idle")
-gui.update_agent(3, "Idle")
+    gui.update_line(1, "Idle")
+    gui.update_line(2, "Idle")
 
-gui.update_line(1, "Idle")
-gui.update_line(2, "Idle")
-
-gui.keep_alive()
+    gui.keep_alive()

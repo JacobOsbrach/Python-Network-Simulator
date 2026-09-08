@@ -1,4 +1,5 @@
 import sys
+from pathlib import Path
 #does not work on my computer
 #sys.stdin.reconfigure(encoding="latin-1")
 #sys.stdout.reconfigure(encoding="latin-1")
@@ -385,6 +386,11 @@ def layer2Reseave(myIP, bufferFile):
 
 
 def layer3Send(flaverText, oldMessage, targetIP, routingTableFileName, myIP, skipLine = -1, overRideSender = None):
+    
+    file = Path(routingTableFileName)
+    if not file.exists():
+        file.touch()
+        
     if overRideSender == None:
         overRideSender = myIP
     with open(routingTableFileName, "r") as file:
@@ -413,6 +419,11 @@ def layer3Send(flaverText, oldMessage, targetIP, routingTableFileName, myIP, ski
 
 # Returning None means you are sending something
 def layer3Reseave(myIP, bufferFile, routingTableFileName, beARouter):
+    
+    file = Path(routingTableFileName)
+    if not file.exists():
+        file.touch()
+        
     with open(routingTableFileName, "r") as file:
         contenc = file.read()
         if len(contenc) and contenc[0] == "{":
