@@ -27,7 +27,9 @@ listeners = [
 leagleTalkingPorts = {
     "testNetworkAgent1.Agent":{1},
     "testNetworkAgent2.Agent":{1,2},
-    "testNetworkAgent3.Agent":{2}
+    "testNetworkAgent3.Agent":{2},
+    "testNetworkAgent4.Agent": {2,4},
+    "testNetworkAgent6.Agent": {4}
 }
 
 if True:
