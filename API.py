@@ -5,9 +5,9 @@ import Layers
 listeners = [
     [],
     ["testNetworkAgent1.Agent", "testNetworkAgent2.Agent"],
-    ["testNetworkAgent2.Agent", "testNetworkAgent3.Agent"],
+    ["testNetworkAgent2.Agent", "testNetworkAgent3.Agent", "testNetworkAgent4.Agent"],
     [],
-    []
+    ["testNetworkAgent4.Agent", "testNetworkAgent6.Agent"]
 ]
 leagleTalkingPorts = {
     "testNetworkAgent1.Agent":{1},
