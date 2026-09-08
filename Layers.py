@@ -423,6 +423,9 @@ def layer3Reseave(myIP, bufferFile, routingTableFileName, beARouter):
     file = Path(routingTableFileName)
     if not file.exists():
         file.touch()
+    file = Path(bufferFile)
+    if not file.exists():
+        file.touch()
         
     with open(routingTableFileName, "r") as file:
         contenc = file.read()
