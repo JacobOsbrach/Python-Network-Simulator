@@ -2,7 +2,7 @@ import sys
 import Layers
 
 myIP = "10.10.10.4"
-routingTable = {"10.10.10.1": [2, "10.10.10.2"], "10.10.10.2": [2, "10.10.10.2"], "10.10.10.3": [2,"10.10.10.3"], "10.10.10.6": [4, "10.10.10.6"]}
+#routingTable = {"10.10.10.1": [2, "10.10.10.2"], "10.10.10.2": [2, "10.10.10.2"], "10.10.10.3": [2,"10.10.10.3"], "10.10.10.6": [4, "10.10.10.6"]}
 bufferFile = "testNetworkAgent4/AgentSaveData.txt"
 imput = Layers.layer3Reseave(myIP, bufferFile, routingTable, True)
 if imput == None:
