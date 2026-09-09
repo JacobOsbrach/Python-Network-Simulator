@@ -216,6 +216,13 @@ while True:
                     globalBitRepeatPropabuility,
                     globalBitDropPropabuility
                 )
+
+                if useGUI:
+                    displayProgramOut = programOut.replace(chr(0), "")
+                    gui.log_message(
+                        f"Program output from {i}: {repr(displayProgramOut)}"
+                    )
+
                 #print(f"programOut =\n{programOut}\n{[programOut]}")
             except Exception as e:
                 print("Error processing Agent output:")
@@ -230,12 +237,23 @@ while True:
                     if len(lineWrights[line]) <= p:
                         lineWrights[line].append(0)
                     lineWrights[line][p] = (lineWrights[line][p] ^ ord(k))
+                if useGUI:
+                    currentLine = "".join(map(chr, lineWrights[line]))
+                    currentLine = currentLine.replace(chr(0), "")
+                    gui.log_message(
+                        f"Line {line} data: {repr(currentLine)}"
+                    )
+                    gui.show_line_data(line, currentLine)
         print()
     for j in range(len(networkLines)):
         networkLines[j] = "".join(map(chr, lineWrights[j]))
         if useGUI:
             gui.update_line(j,"Waiting for next packet")
     print("networkLines =",networkLines)
+    if useGUI:
+        gui.log_message(
+            f"networkLines = {networkLines}"
+        )
     print("-" * 30)
     if messagebox.askyesno(
             "Network Simulation",
