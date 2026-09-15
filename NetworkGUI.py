@@ -20,13 +20,13 @@ class NetworkGUI: # Creates the simulation window
         }
 
         imageFile = "computer.png"
-
+        """
         if not os.path.exists(imageFile):
             urllib.request.urlretrieve(
                 "https://cdn-icons-png.flaticon.com/512/4703/4703650.png",
                 imageFile
             )
-
+        """
         self.computer_image = tk.PhotoImage(
             file=imageFile
         )
