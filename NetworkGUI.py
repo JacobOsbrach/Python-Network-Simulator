@@ -539,7 +539,7 @@ class NetworkGUI: # Creates the simulation window
         self.root.update_idletasks()
         self.root.update()
 
-        time.sleep(0.5)
+        time.sleep(0.05)
 
 
     def update_agent(self, agent, status):
