@@ -1,6 +1,7 @@
 from pathlib import Path
 from tkinter import messagebox
 import Layers
+import os
 
 computerSpecificStuffFile = "computerSpecific.txt"
 defaultComputerSpecificStuff = """useGUI = False"""
@@ -19,18 +20,27 @@ if useGUI:
 
 listeners = [
     [],
-    ["testNetworkAgent1.Agent", "testNetworkAgent2.Agent"],
-    ["testNetworkAgent2.Agent", "testNetworkAgent3.Agent", "testNetworkAgent4.Agent"],
+    ["testNetworkAgent1", "testNetworkAgent2"],
+    ["testNetworkAgent2", "testNetworkAgent3", "testNetworkAgent4"],
     [],
-    ["testNetworkAgent4.Agent", "testNetworkAgent6.Agent"]
+    ["testNetworkAgent4", "testNetworkAgent6"]
 ]
 leagleTalkingPorts = {
-    "testNetworkAgent1.Agent":{1},
-    "testNetworkAgent2.Agent":{1,2},
-    "testNetworkAgent3.Agent":{2},
-    "testNetworkAgent4.Agent": {2,4},
-    "testNetworkAgent6.Agent": {4}
+    "testNetworkAgent1":{1},
+    "testNetworkAgent2":{1,2},
+    "testNetworkAgent3":{2},
+    "testNetworkAgent4": {2,4},
+    "testNetworkAgent6": {4}
 }
+
+for i in leagleTalkingPorts:
+    with open(i+"/AgentSaveData.txt", "w") as f:
+        f.write("0")
+        
+    for filename in os.listdir(i):
+        if filename.endswith("File.txt"):
+            os.remove(os.path.join(i, filename))
+        
 
 if True:
     globalBitFlipPropabuility = 0
@@ -182,7 +192,7 @@ while True:
             tosend = str(j) + "\n" + tosend
             print(f"sending agent {i}\n{tosend}")
             result = subprocess.run(
-                [sys.executable, "-m", i],
+                [sys.executable, "-m", i+".Agent"],
                 input=tosend,
                 capture_output=True,
                 text=True#,
@@ -255,11 +265,15 @@ while True:
             f"networkLines = {networkLines}"
         )
     print("-" * 30)
-    if messagebox.askyesno(
-            "Network Simulation",
-            "Would you like to stop the experiment?"
-    ):
-        break
+    if useGUI:
+        if messagebox.askyesno(
+                "Network Simulation",
+                "Would you like to stop the experiment?"
+        ):
+            break
+    else:
+        if input("Would you like to stop the experiment? (yes='yes')") == "yes":
+            break
 if useGUI:
     gui.update_agent(1, "Idle")
     gui.update_agent(2, "Idle")

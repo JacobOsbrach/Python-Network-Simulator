@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+import random
 #does not work on my computer
 #sys.stdin.reconfigure(encoding="latin-1")
 #sys.stdout.reconfigure(encoding="latin-1")
@@ -288,13 +289,23 @@ def prittyHuffmanDecode(data):
     norm = huffmanDecode(bufferToString(buffer))
     return norm
 
+def longTermSave(fileName, save):
+    file = Path(fileName)
+    if not file.exists():
+        file.touch()
+    with open(fileName, "w") as file:
+        file.write(save)
+
+def longTermLoad(fileName, default):
+    file = Path(fileName)
+    if not file.exists():
+        longTermSave(fileName, default)
+    with open(fileName, "r") as file:
+        return file.read()
+    
 
 def layer1Send(flaverText, network, message):
-    newmessage = ""
-    if message != "":
-        newmessage = "".join([prittyHuffmanEncode(message[i:i+254]+(chr(0)*(254-len(message[i:i+254])))) for i in range((len(message)+253)//254)])
-    print(flaverText + "\n" + " ".join(map(str,network)) + "\n" + newmessage, end="")
-
+    print(flaverText + "\n" + " ".join(map(str,network)) + "\n" + prittyHuffmanEncode(message+(chr(0)*(254-len(message)))), end="")
 
 def layer1Reseave():
     imput = sys.stdin.read()
@@ -307,14 +318,42 @@ def layer1Reseave():
     message = stripNullValues(message)
     return ["", network, True, message, None]
 
+def layer1_5Send(flaverText, network, message, directoryLocation):
+    newmessage = ""
+    packetQFile = directoryLocation+"/packetQFile.txt"
+    paskets = eval(longTermLoad(packetQFile, "[]"))
+    if message != "":
+        newPackets = [[network, message[i:i+254]] for i in range((len(message)+253)//254)]
+        paskets = paskets+newPackets
+        longTermSave(packetQFile, str(paskets))
+    if len(paskets) > 0 and random.random() < 0.5:
+        layer1Send(flaverText, paskets[0][0], paskets[0][1])
+    else:
+        network = [0]
+        newmessage = ""
+        layer1Send(flaverText + f"| not sending but len(paskets) = {len(paskets)}", network, newmessage)
+def layer1_5Reseave(directoryLocation):
+    imp = layer1Reseave()
+    packetQFile = directoryLocation+"/packetQFile.txt"
+    paskets = eval(longTermLoad(packetQFile, "[]"))
+    if len(paskets) > 0 and imp[2] and imp[3] == paskets[0][1] and imp[1] in paskets[0][0]:
+        paskets[0][0].remove(imp[1])
+        if len(paskets[0][0]) == 0 or 0 in paskets[0][0]:
+            paskets = paskets[1:]
+        longTermSave(packetQFile, str(paskets))
+    return imp
 
-def layer2Send(flaverText, network, oldMessage, targetIP, myIP):
+def layer2Send(flaverText, network, oldMessage, targetIP, myIP, directoryLocation):
     message = targetIP + "," + myIP + "," + oldMessage
     newMessage = "$s" + message.replace("$", "$$") + "$e"
-    layer1Send(flaverText, network, newMessage)
+    layer1_5Send(flaverText, network, newMessage, directoryLocation)
 
-def layer2Reseave(myIP, bufferFile):
-    imput = layer1Reseave()
+def layer2Reseave(myIP, directoryLocation):
+    bufferFile = directoryLocation + "/bufferFile.txt"
+    file = Path(bufferFile)
+    if not file.exists():
+        file.touch()
+    imput = layer1_5Reseave(directoryLocation)
     if not(imput[2]):
         return imput
     # Open the buffer file.
@@ -385,8 +424,8 @@ def layer2Reseave(myIP, bufferFile):
     ]
 
 
-def layer3Send(flaverText, oldMessage, targetIP, routingTableFileName, myIP, skipLine = -1, overRideSender = None):
-    
+def layer3Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, skipLine = -1, overRideSender = None):
+    routingTableFileName = directoryLocation+"/routingTableFile.txt"
     file = Path(routingTableFileName)
     if not file.exists():
         file.touch()
@@ -403,7 +442,7 @@ def layer3Send(flaverText, oldMessage, targetIP, routingTableFileName, myIP, ski
             file.write(str(routingTable))
             
     if targetIP == None:
-        layer1Send(flaverText, [0], "")
+        layer1_5Send(flaverText, [0], "", directoryLocation)
         return
 
     newMessage = targetIP + "," + overRideSender + "," + oldMessage
@@ -413,17 +452,15 @@ def layer3Send(flaverText, oldMessage, targetIP, routingTableFileName, myIP, ski
         [routingTable[targetIP][0]] if targetIP in routingTable else [i for i in list(range(10)) if i != skipLine],
         newMessage,
         routingTable[targetIP][1] if targetIP in routingTable else "0.0.0.0",
-        myIP
+        myIP, directoryLocation
     )
 
 
 # Returning None means you are sending something
-def layer3Reseave(myIP, bufferFile, routingTableFileName, beARouter):
+def layer3Reseave(myIP, directoryLocation, beARouter):
+    routingTableFileName = directoryLocation+"/routingTableFile.txt"
     
     file = Path(routingTableFileName)
-    if not file.exists():
-        file.touch()
-    file = Path(bufferFile)
     if not file.exists():
         file.touch()
         
@@ -436,7 +473,7 @@ def layer3Reseave(myIP, bufferFile, routingTableFileName, beARouter):
         with open(routingTableFileName, "w") as file:
             file.write(str(routingTable))
     # Receive from layer 2
-    imput = layer2Reseave(myIP, bufferFile)
+    imput = layer2Reseave(myIP, directoryLocation)
 
     if imput[3] == None:
         return imput
@@ -466,13 +503,13 @@ def layer3Reseave(myIP, bufferFile, routingTableFileName, beARouter):
             imput[0] + " | layer 3 to resending out",
             ",".join(sp[2:]),
             sp[0],
-            routingTableFileName,
+            directoryLocation,
             myIP,
             imput[1],
             sp[1]
         )
 
-        return None
+        sys.exit()
 
     # Otherwise drop the message
     return [
@@ -482,3 +519,8 @@ def layer3Reseave(myIP, bufferFile, routingTableFileName, beARouter):
         None,
         None
     ]
+
+
+
+
+
