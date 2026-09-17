@@ -34,9 +34,6 @@ leagleTalkingPorts = {
 }
 
 for i in leagleTalkingPorts:
-    with open(i+"/AgentSaveData.txt", "w") as f:
-        f.write("0")
-        
     for filename in os.listdir(i):
         if filename.endswith("File.txt"):
             os.remove(os.path.join(i, filename))

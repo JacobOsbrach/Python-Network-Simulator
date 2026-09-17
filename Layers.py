@@ -6,6 +6,7 @@ import random
 #sys.stdout.reconfigure(encoding="latin-1")
 
 
+
 def gbap(imp,locInImp):
     return (ord(imp[locInImp//8])>>(7-(locInImp%8)))&1 if locInImp//8 < len(imp) else 0
 
@@ -307,7 +308,8 @@ def longTermLoad(fileName, default):
 def layer1Send(flaverText, network, message):
     print(flaverText + "\n" + " ".join(map(str,network)) + "\n" + prittyHuffmanEncode(message+(chr(0)*(254-len(message)))), end="")
 
-def layer1Reseave():
+def layer1Reseave(directoryLocation):
+    longTermSave(directoryLocation+"/clockFile.txt", str(int(longTermLoad(directoryLocation+"/clockFile.txt", "0"))+1))
     imput = sys.stdin.read()
     network = int(imput.split("\n")[0])
     ogmessage = "\n".join(imput.split("\n")[1:])
@@ -333,7 +335,7 @@ def layer1_5Send(flaverText, network, message, directoryLocation):
         newmessage = ""
         layer1Send(flaverText + f"| not sending but len(paskets) = {len(paskets)}", network, newmessage)
 def layer1_5Reseave(directoryLocation):
-    imp = layer1Reseave()
+    imp = layer1Reseave(directoryLocation)
     packetQFile = directoryLocation+"/packetQFile.txt"
     paskets = eval(longTermLoad(packetQFile, "[]"))
     if len(paskets) > 0 and imp[2] and imp[3] == paskets[0][1] and imp[1] in paskets[0][0]:
@@ -424,7 +426,7 @@ def layer2Reseave(myIP, directoryLocation):
     ]
 
 
-def layer3Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, skipLine = -1, overRideSender = None):
+def layer3Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, timeToLive, skipLine = -1, overRideSender = None):
     routingTableFileName = directoryLocation+"/routingTableFile.txt"
     file = Path(routingTableFileName)
     if not file.exists():
@@ -445,7 +447,7 @@ def layer3Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, skipLi
         layer1_5Send(flaverText, [0], "", directoryLocation)
         return
 
-    newMessage = targetIP + "," + overRideSender + "," + oldMessage
+    newMessage = targetIP + "," + overRideSender + "," + str(timeToLive) + "," + oldMessage
 
     layer2Send(
         flaverText,
@@ -492,19 +494,20 @@ def layer3Reseave(myIP, directoryLocation, beARouter):
         return [
             imput[0] + " | layer 3 reseaved for self",
             imput[1],
-            False,
-            ",".join(sp[2:]),
-            None
+            True,
+            ",".join(sp[3:]),
+            sp[1]
         ]
 
     # Forward message if this agent is acting as a router
-    if (beARouter and (sp[0] not in routingTable or imput[1] != routingTable[sp[0]][0])):
+    if (beARouter and (sp[0] not in routingTable or imput[1] != routingTable[sp[0]][0])) and int(sp[2])-1 > 0:
         layer3Send(
             imput[0] + " | layer 3 to resending out",
             ",".join(sp[2:]),
             sp[0],
             directoryLocation,
             myIP,
+            int(sp[2])-1,
             imput[1],
             sp[1]
         )
@@ -521,6 +524,94 @@ def layer3Reseave(myIP, directoryLocation, beARouter):
     ]
 
 
+
+def layer4Send(flaverText, oldMessage, targetIP, directoryLocation, myIP):
+    layer4SetionList = eval(longTermLoad(directoryLocation+"/layer4SetionSenderListFile.txt", "{}"))
+    layer4SendQ = eval(longTermLoad(directoryLocation+"/layer4SendQFile.txt", "[]"))
+    time = int(longTermLoad(directoryLocation+"/clockFile.txt", "0"))
+    if oldMessage != None:
+        if targetIP not in layer4SetionList:
+            setionID = str(random.random())
+            layer4SetionList[targetIP] = {setionID:[5, []]}#{ip:{setionID:[expectedTimeOfFlight, [packet list]]}}
+            #layer4SendQ.append([time,targetIP,setionID,"SYN"+","+setionID + "," + str(time)])
+        else:
+            setionID = [i for i in layer4SetionList[targetIP]][0]
+        layer4SendQ.append([-1,targetIP,setionID,"SEND"+","+setionID + "," + str(time) + "," + str(len(layer4SetionList[targetIP][setionID][1])) + "," + oldMessage])
+        layer4SetionList[targetIP][setionID][1].append(oldMessage)
+    
+    message = None
+    if len(layer4SendQ) > 0:
+        message = layer4SendQ[0]
+        layer4SendQ = layer4SendQ[1:]
+    """
+    newSendQ = []
+    for i in layer4SendQ:
+        if message == None:
+            if i[0] <= time:
+                message = i
+                if i[0] > 0:
+                    layer4SetionList[i[1]][i[2]][0] += 5
+                    i[0] = time+layer4SetionList[targetIP][setionID][0]
+                    newSendQ.append(i)
+        else:
+            newSendQ.append(i)
+    layer4SendQ = newSendQ
+    """
+    
+    longTermSave(directoryLocation+"/layer4SetionSenderListFile.txt", str(layer4SetionList))
+    longTermSave(directoryLocation+"/layer4SendQFile.txt", str(layer4SendQ))
+    if message == None:
+        layer3Send(flaverText, None, None, directoryLocation, myIP, 0)
+    else:
+        layer3Send(flaverText, message[3], message[1], directoryLocation, myIP, 5)
+def layer4Reseave(myIP, directoryLocation, beARouter):
+    imput = layer3Reseave(myIP, directoryLocation, beARouter)
+    layer4SetionSendList = eval(longTermLoad(directoryLocation+"/layer4SetionSenderListFile.txt", "{}"))
+    layer4SetionList = eval(longTermLoad(directoryLocation+"/layer4SetionReseaverListFile.txt", "{}"))
+    layer4ReseaveQ = eval(longTermLoad(directoryLocation+"/layer4ReseaveQFile.txt", "[]"))
+    layer4SendQ = eval(longTermLoad(directoryLocation+"/layer4SendQFile.txt", "[]"))
+    time = int(longTermLoad(directoryLocation+"/clockFile.txt", "0"))
+    if imput[2]:
+        
+        sp = imput[3].split(",")
+        if imput[4] not in layer4SetionList:
+            layer4SetionList[imput[4]] = {}
+        if sp[1] not in layer4SetionList[imput[4]]:
+            layer4SetionList[imput[4]][sp[1]] = [0,0,{}]
+            
+        #if sp[0] == "SYN":
+        if sp[0] == "SEND":
+            pasketNumber = int(sp[3])
+            message = ",".join(sp[4:])
+            layer4SetionList[imput[4]][sp[1]][1] = max(layer4SetionList[imput[4]][sp[1]][1],pasketNumber)
+            if pasketNumber == layer4SetionList[imput[4]][sp[1]][0]:
+                layer4SetionList[imput[4]][sp[1]][0] += 1
+                layer4ReseaveQ.append([imput[0], imput[1], True, message, imput[4]])
+                while layer4SetionList[imput[4]][sp[1]][0] in layer4SetionList[imput[4]][sp[1]][2]:
+                    layer4ReseaveQ.append(layer4SetionList[imput[4]][sp[1]][2][layer4SetionList[imput[4]][sp[1]][0]])
+                    del layer4SetionList[imput[4]][sp[1]][2][layer4SetionList[imput[4]][sp[1]][0]]
+                    layer4SetionList[imput[4]][sp[1]][0] += 1
+            elif pasketNumber > layer4SetionList[imput[4]][sp[1]][0]:
+                layer4SetionList[imput[4]][sp[1]][2][pasketNumber] = [imput[0], imput[1], True, message, imput[4]]
+                requestNumbers = []
+                for i in range(layer4SetionList[imput[4]][sp[1]][0], layer4SetionList[imput[4]][sp[1]][1]):
+                    if i not in layer4SetionList[imput[4]][sp[1]][2]:
+                        requestNumbers.append(i)
+                layer4SendQ.append([-1,imput[4],sp[1],"REQ" + "," + sp[1] + "," + str(time) + "," + " ".join(map(str,requestNumbers))])
+        if sp[0] == "REQ":
+            for i in sp[3].split(" "):
+                layer4SendQ.append([-1,imput[4],sp[1],"SEND"+","+sp[1] + "," + str(time) + "," + i + "," + layer4SetionSendList[imput[4]][sp[1]][1][int(i)]])
+        
+    message = [None, None, False, None, None]
+    if len(layer4ReseaveQ) > 0:
+        message = layer4ReseaveQ[0]
+        layer4ReseaveQ = layer4ReseaveQ[1:]
+    message[0] = imput[0]
+    longTermSave(directoryLocation+"/layer4SetionReseaverListFile.txt", str(layer4SetionList))
+    longTermSave(directoryLocation+"/layer4ReseaveQFile.txt", str(layer4ReseaveQ))
+    longTermSave(directoryLocation+"/layer4SendQFile.txt", str(layer4SendQ))
+    longTermSave(directoryLocation+"/layer4SetionSenderListFile.txt", str(layer4SetionSendList))
+    return message
 
 
 
