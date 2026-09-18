@@ -179,7 +179,16 @@ while True:
             gui.update_line(j, "Packet received")
         for i in listeners[j]:
             if useGUI:
-                gui.update_line(j,f"Sending to {i}")
+                if i == "testNetworkAgent1.Agent":
+                    gui.update_agent(1, f"Sending to {i}")
+                elif i == "testNetworkAgent2.Agent":
+                    gui.update_agent(2, f"Sending to {i}")
+                elif i == "testNetworkAgent3.Agent":
+                    gui.update_agent(3, f"Sending to {i}")
+                elif i == "testNetworkAgent4.Agent":
+                    gui.update_agent(4, f"Sending to {i}")
+                elif i == "testNetworkAgent6.Agent":
+                    gui.update_agent(6, f"Sending to {i}")
             tosend = noise(
                 inp,
                 localBitFlipPropabuility,
@@ -206,7 +215,16 @@ while True:
                 continue
             agentMessage = rawOut.split("\n")[0]
             if useGUI:
-                gui.update_line(j, agentMessage)
+                if i == "testNetworkAgent1.Agent":
+                    gui.update_agent(1, agentMessage)
+                elif i == "testNetworkAgent2.Agent":
+                    gui.update_agent(2, agentMessage)
+                elif i == "testNetworkAgent3.Agent":
+                    gui.update_agent(3, agentMessage)
+                elif i == "testNetworkAgent4.Agent":
+                    gui.update_agent(4, agentMessage)
+                elif i == "testNetworkAgent6.Agent":
+                    gui.update_agent(6, agentMessage)
             try:
                 splt = rawOut.split("\n")
                 if len(splt) < 3:

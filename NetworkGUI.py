@@ -43,7 +43,7 @@ class NetworkGUI: # Creates the simulation window
         )
         title.pack(pady=10)
 
-        # Canvas used to draw the network topology
+        # draws the network topology
         self.canvas = tk.Canvas(
             self.root,
             width=1150,
@@ -71,8 +71,9 @@ class NetworkGUI: # Creates the simulation window
             140,
             270,
             text="Agent 1\n10.10.10.1\nIdle",
-            font=("Arial", 13),
+            font=("Arial", 10),
             justify="center",
+            width=165,
             tags="agent1"
         )
 
@@ -96,8 +97,9 @@ class NetworkGUI: # Creates the simulation window
             420,
             270,
             text="Agent 2\n10.10.10.2\nRouter\nIdle",
-            font=("Arial", 13),
+            font=("Arial", 10),
             justify="center",
+            width=165,
             tags="agent2"
         )
 
@@ -121,8 +123,9 @@ class NetworkGUI: # Creates the simulation window
             700,
             150,
             text="Agent 3\n10.10.10.3\nIdle",
-            font=("Arial", 13),
+            font=("Arial", 10),
             justify="center",
+            width=165,
             tags="agent3"
         )
 
@@ -146,8 +149,9 @@ class NetworkGUI: # Creates the simulation window
             700,
             390,
             text="Agent 4\nIdle",
-            font=("Arial", 13),
+            font=("Arial", 10),
             justify="center",
+            width=165,
             tags="agent4"
         )
 
@@ -171,8 +175,9 @@ class NetworkGUI: # Creates the simulation window
             990,
             390,
             text="Agent 6\nIdle",
-            font=("Arial", 13),
+            font=("Arial", 10),
             justify="center",
+            width=165,
             tags="agent6"
         )
 
@@ -196,7 +201,7 @@ class NetworkGUI: # Creates the simulation window
         self.line1_status = self.canvas.create_text(
             280,
             260,
-            text="Idle",
+            text="",
             font=("Arial", 10),
             width=120
         )
@@ -250,7 +255,7 @@ class NetworkGUI: # Creates the simulation window
         self.line2_status = self.canvas.create_text(
             560,
             260,
-            text="Idle",
+            text="",
             font=("Arial", 10),
             width=120
         )
@@ -275,7 +280,7 @@ class NetworkGUI: # Creates the simulation window
         self.line4_status = self.canvas.create_text(
             845,
             380,
-            text="Idle",
+            text="",
             font=("Arial", 10),
             width=120
         )
@@ -366,7 +371,7 @@ class NetworkGUI: # Creates the simulation window
 
                 self.canvas.itemconfig(
                     self.line1_status,
-                    text="Idle"
+                    text=""
                 )
 
                 self.canvas.itemconfig(
@@ -417,7 +422,7 @@ class NetworkGUI: # Creates the simulation window
 
                 self.canvas.itemconfig(
                     self.line2_status,
-                    text="Idle"
+                    text=""
                 )
 
                 self.canvas.itemconfig(
