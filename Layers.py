@@ -357,6 +357,7 @@ def layer1_5Send(flaverText, network, message, directoryLocation):
     paskets = eval(longTermLoad(packetQFile, "[]"))
     if message != "":
         newPackets = [[network, message[i:i+254]] for i in range((len(message)+253)//254)]
+        #flaverText = flaverText+" | layer 1_5 adding "+str(newPackets)
         paskets = paskets+newPackets
         longTermSave(packetQFile, str(paskets))
     if len(paskets) > 0 and random.random() < 0.5:
@@ -370,10 +371,19 @@ def layer1_5Reseave(directoryLocation):
     packetQFile = directoryLocation+"/packetQFile.txt"
     paskets = eval(longTermLoad(packetQFile, "[]"))
     if len(paskets) > 0 and imp[2] and imp[3] == paskets[0][1] and imp[1] in paskets[0][0]:
+        #imp[0] = imp[0]+" | layer 1_5 acknolege sean"
         paskets[0][0].remove(imp[1])
         if len(paskets[0][0]) == 0 or 0 in paskets[0][0]:
+            #imp[0] = imp[0]+" | layer 1_5 acknolege done"
             paskets = paskets[1:]
         longTermSave(packetQFile, str(paskets))
+    else:
+        if len(paskets) > 0:
+            pass
+            #imp[0] = imp[0]+f" | layer 1_5 unacknolege because {len(paskets)} > 0 and {imp[2]} and {imp[3]} == {paskets[0][1]} and {imp[1]} in {paskets[0][0]}"
+        else:
+            pass
+            #imp[0] = imp[0]+f" | layer 1_5 unacknolege because {len(paskets)} > 0"
     return imp
 
 def layer2Send(flaverText, network, oldMessage, targetIP, myIP, directoryLocation):

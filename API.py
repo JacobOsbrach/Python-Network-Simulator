@@ -5,9 +5,11 @@ import os
 
 computerSpecificStuffFile = "computerSpecific.txt"
 defaultComputerSpecificStuff = """useGUI = False
-silenced = False"""
+silenced = False
+quickSkip = False"""
 useGUI = False
 silenced = False
+quickSkip = False
 file = Path(computerSpecificStuffFile)
 
 if not file.exists():
@@ -300,13 +302,14 @@ while True:
     if not(silenced):
         print("-" * 30)
     if useGUI:
-        if messagebox.askyesno(
+        if not(quickSkip) and messagebox.askyesno(
                 "Network Simulation",
                 "Would you like to stop the experiment?"
         ):
             break
     else:
-        if input("Would you like to stop the experiment? (yes='yes')") == "yes":
+        
+        if not(quickSkip) and input("Would you like to stop the experiment? (yes='yes')") == "yes":
             break
 if useGUI:
     if False:
