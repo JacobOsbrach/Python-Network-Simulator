@@ -1,11 +1,38 @@
 import sys
 from pathlib import Path
 import random
+import pickle
 #does not work on my computer
 #sys.stdin.reconfigure(encoding="latin-1")
 #sys.stdout.reconfigure(encoding="latin-1")
 
+def setup(myIP, directoryLocation, globs):
+    file = Path(directoryLocation + "/AgentSaveDataFile.txt")
+    if file.exists():
+        with open(directoryLocation + "/AgentSaveDataFile.txt", "rb") as f:
+            saves = pickle.load(f)
+            for i in saves:
+                if i[0] != "_":
+                    globs[i] = saves[i]
 
+
+
+    return layer4Reseave(myIP, directoryLocation, True)
+
+def tairDown(flaverText, oldMessage, targetIP, directoryLocation, myIP, globs):
+    layer4Send(flaverText, oldMessage, targetIP, directoryLocation, myIP)
+    saves = {}
+    name, value = 0,0    
+    for name, value in globs.items():
+        try:
+            pickle.dumps(value)
+            saves[name] = value
+        except (TypeError, pickle.PicklingError):
+            pass
+        
+    with open(directoryLocation + "/AgentSaveDataFile.txt", "wb") as f:
+        pickle.dump(saves, f)
+    
 
 def gbap(imp,locInImp):
     return (ord(imp[locInImp//8])>>(7-(locInImp%8)))&1 if locInImp//8 < len(imp) else 0
@@ -312,6 +339,10 @@ def layer1Reseave(directoryLocation):
     longTermSave(directoryLocation+"/clockFile.txt", str(int(longTermLoad(directoryLocation+"/clockFile.txt", "0"))+1))
     imput = sys.stdin.read()
     network = int(imput.split("\n")[0])
+    seanPorts = eval(longTermLoad(directoryLocation+"/seanPortsFile.txt", "[]"))
+    if network not in seanPorts:
+        seanPorts.append(network)
+    longTermSave(directoryLocation+"/seanPortsFile.txt", str(seanPorts))
     ogmessage = "\n".join(imput.split("\n")[1:])
     ogmessage = ogmessage[:256]
     message = prittyHuffmanDecode(ogmessage)
@@ -448,10 +479,10 @@ def layer3Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, timeTo
         return
 
     newMessage = targetIP + "," + overRideSender + "," + str(timeToLive) + "," + oldMessage
-
+    seanPorts = eval(longTermLoad(directoryLocation+"/seanPortsFile.txt", "[]"))
     layer2Send(
         flaverText,
-        [routingTable[targetIP][0]] if targetIP in routingTable else [i for i in list(range(10)) if i != skipLine],
+        [routingTable[targetIP][0]] if targetIP in routingTable else [i for i in seanPorts if i != skipLine],
         newMessage,
         routingTable[targetIP][1] if targetIP in routingTable else "0.0.0.0",
         myIP, directoryLocation
@@ -503,7 +534,7 @@ def layer3Reseave(myIP, directoryLocation, beARouter):
     if (beARouter and (sp[0] not in routingTable or imput[1] != routingTable[sp[0]][0])) and int(sp[2])-1 > 0:
         layer3Send(
             imput[0] + " | layer 3 to resending out",
-            ",".join(sp[2:]),
+            ",".join(sp[3:]),
             sp[0],
             directoryLocation,
             myIP,
@@ -574,11 +605,12 @@ def layer4Reseave(myIP, directoryLocation, beARouter):
     if imput[2]:
         
         sp = imput[3].split(",")
+        imput[0] += " | layer 4 reseaved " + str(sp)
         if imput[4] not in layer4SetionList:
             layer4SetionList[imput[4]] = {}
         if sp[1] not in layer4SetionList[imput[4]]:
             layer4SetionList[imput[4]][sp[1]] = [0,0,{}]
-            
+        imput[0] += " | layer 4 layer4SetionList of packet = " + str(layer4SetionList[imput[4]][sp[1]])
         #if sp[0] == "SYN":
         if sp[0] == "SEND":
             pasketNumber = int(sp[3])
@@ -586,6 +618,8 @@ def layer4Reseave(myIP, directoryLocation, beARouter):
             layer4SetionList[imput[4]][sp[1]][1] = max(layer4SetionList[imput[4]][sp[1]][1],pasketNumber)
             if pasketNumber == layer4SetionList[imput[4]][sp[1]][0]:
                 layer4SetionList[imput[4]][sp[1]][0] += 1
+                imput[0] += " | layer 4 correct packer"
+
                 layer4ReseaveQ.append([imput[0], imput[1], True, message, imput[4]])
                 while layer4SetionList[imput[4]][sp[1]][0] in layer4SetionList[imput[4]][sp[1]][2]:
                     layer4ReseaveQ.append(layer4SetionList[imput[4]][sp[1]][2][layer4SetionList[imput[4]][sp[1]][0]])
@@ -598,6 +632,8 @@ def layer4Reseave(myIP, directoryLocation, beARouter):
                     if i not in layer4SetionList[imput[4]][sp[1]][2]:
                         requestNumbers.append(i)
                 layer4SendQ.append([-1,imput[4],sp[1],"REQ" + "," + sp[1] + "," + str(time) + "," + " ".join(map(str,requestNumbers))])
+            if pasketNumber%10 == 0:
+                layer4SendQ.append([-1,imput[4],sp[1],"ACK" + "," + sp[1] + "," + str(time) + "," + " "])
         if sp[0] == "REQ":
             for i in sp[3].split(" "):
                 layer4SendQ.append([-1,imput[4],sp[1],"SEND"+","+sp[1] + "," + str(time) + "," + i + "," + layer4SetionSendList[imput[4]][sp[1]][1][int(i)]])

@@ -583,6 +583,7 @@ class NetworkGUI: # Creates the simulation window
 
         self.root.update_idletasks()
         self.root.update()
+        time.sleep(0.05)
 
 
     def animate_packet(self, packet, start, end, y):

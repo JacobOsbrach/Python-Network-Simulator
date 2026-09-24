@@ -1,7 +1,10 @@
-import sys
 import Layers
 
 myIP = "10.10.10.6"
-directoryLocation = "testNetworkAgent6"
-imput = Layers.layer4Reseave(myIP, directoryLocation, False)
-Layers.layer4Send(imput[0], None, None, directoryLocation, "10.10.10.6")
+directoryLocation = globals()["__package__"]
+imput = Layers.setup(myIP, directoryLocation, globals())
+
+old = Layers.longTermLoad(directoryLocation+"/outputFile.txt", "")
+Layers.longTermSave(directoryLocation+"/outputFile.txt", old+"\n"+str(imput[3]))
+
+Layers.tairDown(imput[0]+"| reseaved "+str(imput[3]), None, None, directoryLocation, myIP, globals())

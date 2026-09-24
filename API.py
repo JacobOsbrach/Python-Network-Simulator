@@ -4,8 +4,10 @@ import Layers
 import os
 
 computerSpecificStuffFile = "computerSpecific.txt"
-defaultComputerSpecificStuff = """useGUI = False"""
-
+defaultComputerSpecificStuff = """useGUI = False
+silenced = False"""
+useGUI = False
+silenced = False
 file = Path(computerSpecificStuffFile)
 
 if not file.exists():
@@ -174,21 +176,24 @@ while True:
     lineWrights = [[] for _ in range(len(networkLines))]
     for j in range(len(networkLines)):
         inp = getNextGobalPacket(j)
-        print(f"line {j} packet =", inp)
+        if not(silenced):
+            print(f"line {j} packet =", inp)
         if useGUI:
-            gui.update_line(j, "Packet received")
+            if False:
+                gui.update_line(j, "Packet received")
         for i in listeners[j]:
             if useGUI:
-                if i == "testNetworkAgent1.Agent":
-                    gui.update_agent(1, f"Sending to {i}")
-                elif i == "testNetworkAgent2.Agent":
-                    gui.update_agent(2, f"Sending to {i}")
-                elif i == "testNetworkAgent3.Agent":
-                    gui.update_agent(3, f"Sending to {i}")
-                elif i == "testNetworkAgent4.Agent":
-                    gui.update_agent(4, f"Sending to {i}")
-                elif i == "testNetworkAgent6.Agent":
-                    gui.update_agent(6, f"Sending to {i}")
+                if False:
+                    if i == "testNetworkAgent1":
+                        gui.update_agent(1, f"Sending to {i}")
+                    elif i == "testNetworkAgent2":
+                        gui.update_agent(2, f"Sending to {i}")
+                    elif i == "testNetworkAgent3":
+                        gui.update_agent(3, f"Sending to {i}")
+                    elif i == "testNetworkAgent4":
+                        gui.update_agent(4, f"Sending to {i}")
+                    elif i == "testNetworkAgent6":
+                        gui.update_agent(6, f"Sending to {i}")
             tosend = noise(
                 inp,
                 localBitFlipPropabuility,
@@ -196,7 +201,8 @@ while True:
                 localBitDropPropabuility
             )
             tosend = str(j) + "\n" + tosend
-            print(f"sending agent {i}\n{tosend}")
+            if not(silenced):
+                print(f"sending agent {i}\n{tosend}")
             result = subprocess.run(
                 [sys.executable, "-m", i+".Agent"],
                 input=tosend,
@@ -205,31 +211,35 @@ while True:
                 #encoding="latin-1"
             )
             rawOut = result.stdout
-            print(f"agent {i} said\n{rawOut}")#\n{[rawOut]}")
+            if not(silenced):
+                print(f"agent {i} said\n{rawOut}")#\n{[rawOut]}")
             if result.stderr:
-                print(f"agent {i} error:",result.stderr)
+                if not(silenced):
+                    print(f"agent {i} error:",result.stderr)
             if not rawOut.strip():
-                print(f"Agent {i} did not return any output.")
+                if not(silenced):
+                    print(f"Agent {i} did not return any output.")
                 if useGUI:
                     gui.update_line(j, "Agent returned no output")
                 continue
             agentMessage = rawOut.split("\n")[0]
             if useGUI:
-                if i == "testNetworkAgent1.Agent":
+                if i == "testNetworkAgent1":
                     gui.update_agent(1, agentMessage)
-                elif i == "testNetworkAgent2.Agent":
+                elif i == "testNetworkAgent2":
                     gui.update_agent(2, agentMessage)
-                elif i == "testNetworkAgent3.Agent":
+                elif i == "testNetworkAgent3":
                     gui.update_agent(3, agentMessage)
-                elif i == "testNetworkAgent4.Agent":
+                elif i == "testNetworkAgent4":
                     gui.update_agent(4, agentMessage)
-                elif i == "testNetworkAgent6.Agent":
+                elif i == "testNetworkAgent6":
                     gui.update_agent(6, agentMessage)
             try:
                 splt = rawOut.split("\n")
                 if len(splt) < 3:
-                    print(f"Agent {i} returned an unexpected format.")
-                    print("Expected: debug line, network line number, data")
+                    if not(silenced):
+                        print(f"Agent {i} returned an unexpected format.")
+                        print("Expected: debug line, network line number, data")
                     if useGUI:
                         gui.update_line(j,"Invalid Agent response")
                     continue
@@ -250,8 +260,10 @@ while True:
 
                 #print(f"programOut =\n{programOut}\n{[programOut]}")
             except Exception as e:
-                print("Error processing Agent output:")
-                print(e)
+                
+                if not(silenced):
+                    print("Error processing Agent output:")
+                    print(e)
                 if useGUI:
                     gui.update_line(j, "Error processing Agent")
                 continue
@@ -269,17 +281,24 @@ while True:
                         f"Line {line} data: {repr(currentLine)}"
                     )
                     gui.show_line_data(line, currentLine)
-        print()
+        
+        if not(silenced):
+            print()
     for j in range(len(networkLines)):
         networkLines[j] = "".join(map(chr, lineWrights[j]))
         if useGUI:
-            gui.update_line(j,"Waiting for next packet")
+            if False:
+                gui.update_line(j,"Waiting for next packet")
+            else:
+                gui.update_line(j,networkLines[j])
+    
     print("networkLines =",networkLines)
     if useGUI:
         gui.log_message(
             f"networkLines = {networkLines}"
         )
-    print("-" * 30)
+    if not(silenced):
+        print("-" * 30)
     if useGUI:
         if messagebox.askyesno(
                 "Network Simulation",
@@ -290,11 +309,12 @@ while True:
         if input("Would you like to stop the experiment? (yes='yes')") == "yes":
             break
 if useGUI:
-    gui.update_agent(1, "Idle")
-    gui.update_agent(2, "Idle")
-    gui.update_agent(3, "Idle")
+    if False:
+        gui.update_agent(1, "Idle")
+        gui.update_agent(2, "Idle")
+        gui.update_agent(3, "Idle")
 
-    gui.update_line(1, "Idle")
-    gui.update_line(2, "Idle")
+        gui.update_line(1, "Idle")
+        gui.update_line(2, "Idle")
 
     gui.keep_alive()
