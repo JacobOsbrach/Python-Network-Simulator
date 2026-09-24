@@ -342,6 +342,8 @@ def layer1Reseave(directoryLocation):
     seanPorts = eval(longTermLoad(directoryLocation+"/seanPortsFile.txt", "[]"))
     if network not in seanPorts:
         seanPorts.append(network)
+    if network == seanPorts[0]:
+        longTermSave(directoryLocation+"/sentPortsFile.txt", "[]")
     longTermSave(directoryLocation+"/seanPortsFile.txt", str(seanPorts))
     ogmessage = "\n".join(imput.split("\n")[1:])
     ogmessage = ogmessage[:256]
@@ -361,7 +363,16 @@ def layer1_5Send(flaverText, network, message, directoryLocation):
         paskets = paskets+newPackets
         longTermSave(packetQFile, str(paskets))
     if len(paskets) > 0 and random.random() < 0.5:
-        layer1Send(flaverText, paskets[0][0], paskets[0][1])
+        usedPorts = eval(longTermLoad(directoryLocation+"/sentPortsFile.txt", "[]"))
+        for c,p in enumerate(paskets):
+            for j in p[0]:
+                if j in usedPorts:
+                    break
+            else:
+                layer1Send(flaverText, p[0], p[1])
+                usedPorts = usedPorts+p[0]
+                longTermSave(directoryLocation+"/sentPortsFile.txt", str(usedPorts))
+                break
     else:
         network = [0]
         newmessage = ""
@@ -373,17 +384,10 @@ def layer1_5Reseave(directoryLocation):
     if len(paskets) > 0 and imp[2] and imp[3] == paskets[0][1] and imp[1] in paskets[0][0]:
         #imp[0] = imp[0]+" | layer 1_5 acknolege sean"
         paskets[0][0].remove(imp[1])
-        if len(paskets[0][0]) == 0 or 0 in paskets[0][0]:
-            #imp[0] = imp[0]+" | layer 1_5 acknolege done"
-            paskets = paskets[1:]
-        longTermSave(packetQFile, str(paskets))
-    else:
-        if len(paskets) > 0:
-            pass
-            #imp[0] = imp[0]+f" | layer 1_5 unacknolege because {len(paskets)} > 0 and {imp[2]} and {imp[3]} == {paskets[0][1]} and {imp[1]} in {paskets[0][0]}"
-        else:
-            pass
-            #imp[0] = imp[0]+f" | layer 1_5 unacknolege because {len(paskets)} > 0"
+    while len(paskets) > 0 and (len(paskets[0][0]) == 0 or 0 in paskets[0][0]):
+        #imp[0] = imp[0]+" | layer 1_5 acknolege done"
+        paskets = paskets[1:]
+    longTermSave(packetQFile, str(paskets))
     return imp
 
 def layer2Send(flaverText, network, oldMessage, targetIP, myIP, directoryLocation):
@@ -435,11 +439,11 @@ def layer2Reseave(myIP, directoryLocation):
         i += 1
     message = "".join(message)
     if logging or len(message) == 0:
-        imput[0] = imput[0] + " | layer 2 is stashing some input"
+        imput[0] = imput[0] + f" | layer 2 is stashing {logging} input"
         with open(bufferFile, "w", encoding="latin-1") as file:
             file.write(message)
         return [
-            imput[0] + " | layer 2 is waiting for more input",
+            imput[0] + (" | layer 2 is waiting for more input" if len(message) == 0 else ""),
             imput[1],
             False,
             None,
