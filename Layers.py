@@ -333,11 +333,14 @@ def longTermLoad(fileName, default):
     
 
 def layer1Send(flaverText, network, message):
-    print(flaverText + "\n" + " ".join(map(str,network)) + "\n" + prittyHuffmanEncode(message+(chr(0)*(254-len(message)))), end="")
-
+    mes = message+(chr(0)*(254-len(message)))
+    sys.stdout.buffer.write((flaverText + "\n" + " ".join(map(str,network)) + "\n" + prittyHuffmanEncode(mes)).encode("latin-1"))
+    sys.stdout.buffer.flush()
 def layer1Reseave(directoryLocation):
+    flavorText = ""
     longTermSave(directoryLocation+"/clockFile.txt", str(int(longTermLoad(directoryLocation+"/clockFile.txt", "0"))+1))
     imput = sys.stdin.read()
+    #flavorText = flavorText + " | layer 1 input message = " + imput.replace("\n", "$n")
     network = int(imput.split("\n")[0])
     seanPorts = eval(longTermLoad(directoryLocation+"/seanPortsFile.txt", "[]"))
     if network not in seanPorts:
@@ -347,11 +350,16 @@ def layer1Reseave(directoryLocation):
     longTermSave(directoryLocation+"/seanPortsFile.txt", str(seanPorts))
     ogmessage = "\n".join(imput.split("\n")[1:])
     ogmessage = ogmessage[:256]
+    #flavorText = flavorText + " | layer 1 ogmessage = " + ogmessage.replace("\n", "$n")
+
     message = prittyHuffmanDecode(ogmessage)
+    #flavorText = flavorText + " | layer 1 message = " + message.replace("\n", "$n")
+
     if message == None:
         return [" | detected uncorrectable data "+ogmessage+"|"+str(len(ogmessage)), network, False, None, None]
     message = stripNullValues(message)
-    return ["", network, True, message, None]
+    #flavorText = flavorText + " | layer 1 message no nulls = " + message.replace("\n", "$n")
+    return [flavorText, network, True, message, None]
 
 def layer1_5Send(flaverText, network, message, directoryLocation):
     newmessage = ""
@@ -379,13 +387,15 @@ def layer1_5Send(flaverText, network, message, directoryLocation):
         layer1Send(flaverText + f"| not sending but len(paskets) = {len(paskets)}", network, newmessage)
 def layer1_5Reseave(directoryLocation):
     imp = layer1Reseave(directoryLocation)
+    #imp[0] = imp[0]+" | layer 1_5 input message = " + imp[3].replace("\n", "$n")
+
     packetQFile = directoryLocation+"/packetQFile.txt"
     paskets = eval(longTermLoad(packetQFile, "[]"))
     if len(paskets) > 0 and imp[2] and imp[3] == paskets[0][1] and imp[1] in paskets[0][0]:
-        #imp[0] = imp[0]+" | layer 1_5 acknolege sean"
+        imp[0] = imp[0]+" | layer 1_5 acknolege sean"
         paskets[0][0].remove(imp[1])
     while len(paskets) > 0 and (len(paskets[0][0]) == 0 or 0 in paskets[0][0]):
-        #imp[0] = imp[0]+" | layer 1_5 acknolege done"
+        imp[0] = imp[0]+" | layer 1_5 acknolege done"
         paskets = paskets[1:]
     longTermSave(packetQFile, str(paskets))
     return imp
@@ -407,7 +417,7 @@ def layer2Reseave(myIP, directoryLocation):
     # "a+" creates the file if it does not already exist.
     with open(bufferFile, "r") as file:
         file.seek(0)
-        imput[3] = imput[3] + file.read()
+        #imput[3] = file.read()+imput[3]
     if imput[3] and imput[3][-1] == "$":
         with open(bufferFile, "w", encoding="latin-1") as file:
             file.write(imput[3])
@@ -420,6 +430,8 @@ def layer2Reseave(myIP, directoryLocation):
         ]
     message = []
     i = 0
+    imput[0] = imput[0] + " | layer 2 input message = " + imput[3].replace("\n", "$n")
+
     logging = False
     while i < len(imput[3]):
         if imput[3][i] == "$":

@@ -207,12 +207,12 @@ while True:
                 print(f"sending agent {i}\n{tosend}")
             result = subprocess.run(
                 [sys.executable, "-m", i+".Agent"],
-                input=tosend,
-                capture_output=True,
-                text=True#,
+                input=tosend.encode("latin-1"),
+                capture_output=True#,
+                #text=True,
                 #encoding="latin-1"
             )
-            rawOut = result.stdout
+            rawOut = result.stdout.decode("latin-1")
             if not(silenced):
                 print(f"agent {i} said\n{rawOut}")#\n{[rawOut]}")
             if result.stderr:
