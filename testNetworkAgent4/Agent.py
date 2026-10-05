@@ -1,6 +1,7 @@
 import Layers
 
 myIP = "10.10.10.4"
+myMAC = "00:00:00:00:00:04"
 directoryLocation = globals()["__package__"]
 imput = Layers.setup(myIP, directoryLocation, globals())
 old = Layers.longTermLoad(directoryLocation+"/outputFile.txt", "")

@@ -400,8 +400,25 @@ def layer1_5Reseave(directoryLocation):
     longTermSave(packetQFile, str(paskets))
     return imp
 
+macTable = { # needs to follow ARP next
+    "10.10.10.1": "00:00:00:00:00:01",
+    "10.10.10.2": "00:00:00:00:00:02",
+    "10.10.10.3": "00:00:00:00:00:03",
+    "10.10.10.4": "00:00:00:00:00:04",
+    "10.10.10.6": "00:00:00:00:00:06"
+}
+
+ipTable = {mac: ip for ip, mac in macTable.items()}
+
 def layer2Send(flaverText, network, oldMessage, targetIP, myIP, directoryLocation):
-    message = targetIP + "," + myIP + "," + oldMessage
+    if targetIP == "0.0.0.0":
+        layer3TargetIP = oldMessage.split(",")[0]
+        targetMAC = macTable.get(layer3TargetIP, "FF:FF:FF:FF:FF:FF")
+    else:
+        targetMAC = macTable.get(targetIP, "FF:FF:FF:FF:FF:FF")
+
+    myMAC = macTable.get(myIP, "FF:FF:FF:FF:FF:FF")
+    message = targetMAC + "," + myMAC + "," + oldMessage # adds layer 2 frame
     newMessage = "$s" + message.replace("$", "$$") + "$e"
     layer1_5Send(flaverText, network, newMessage, directoryLocation)
 
@@ -465,13 +482,16 @@ def layer2Reseave(myIP, directoryLocation):
 
     sp = message.split(",")
 
-    if (sp[0] == myIP or sp[0] == "0.0.0.0") and sp[1] != myIP:
+    myMAC = macTable.get(myIP, "FF:FF:FF:FF:FF:FF")
+    sourceIP = ipTable.get(sp[1], "0.0.0.0")
+
+    if (sp[0] == myMAC or sp[0] == "FF:FF:FF:FF:FF:FF") and sp[1] != myMAC:
         return [
             imput[0] + " | layer 2 reseaved for self",
             imput[1],
             True,
             ",".join(sp[2:]),
-            sp[1]
+            sourceIP
         ]
 
     return [
@@ -479,7 +499,7 @@ def layer2Reseave(myIP, directoryLocation):
         imput[1],
         False,
         ",".join(sp[2:]),
-        sp[1]
+        sourceIP
     ]
 
 

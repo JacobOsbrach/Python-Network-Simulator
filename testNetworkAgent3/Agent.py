@@ -5,6 +5,7 @@ import Layers
 n = 0
 
 myIP = "10.10.10.3"
+myMAC = "00:00:00:00:00:03"
 directoryLocation = globals()["__package__"]
 imput = Layers.setup(myIP, directoryLocation, globals())
 
