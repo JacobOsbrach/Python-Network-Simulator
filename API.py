@@ -43,7 +43,7 @@ for i in leagleTalkingPorts:
             os.remove(os.path.join(i, filename))
         
 
-if True:
+if False:
     globalBitFlipPropabuility = 0
     localBitFlipPropabuility = 0
     globalBitRepeatPropabuility = 0
