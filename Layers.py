@@ -537,14 +537,15 @@ def layer3Reseave(myIP, directoryLocation, beARouter, myMac):
     if imput[3] == None:
         return imput
     sp = imput[3].split(",")
-    if imput[4]:
-        routingTable[imput[4]] = [imput[1],imput[4]]
-        routingTable[sp[1]] = [imput[1],imput[4]]
-        with open(routingTableFileName, "w") as file:
-            file.write(str(routingTable))
     
     if not(imput[2]):
         return imput
+    
+    if imput[4]:
+        #routingTable[imput[4]] = [imput[1],imput[4]]
+        routingTable[sp[1]] = [imput[1],imput[4]]
+        with open(routingTableFileName, "w") as file:
+            file.write(str(routingTable))
 
     # Message is intended for this agent
     if sp[0] == myIP:
