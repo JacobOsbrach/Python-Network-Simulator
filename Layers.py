@@ -6,7 +6,7 @@ import pickle
 #sys.stdin.reconfigure(encoding="latin-1")
 #sys.stdout.reconfigure(encoding="latin-1")
 
-def setup(myIP, directoryLocation, globs):
+def setup(myIP, myMac, directoryLocation, globs):
     file = Path(directoryLocation + "/AgentSaveDataFile.txt")
     if file.exists():
         with open(directoryLocation + "/AgentSaveDataFile.txt", "rb") as f:
@@ -17,10 +17,10 @@ def setup(myIP, directoryLocation, globs):
 
 
 
-    return layer4Reseave(myIP, directoryLocation, True)
+    return layer4Reseave(myIP, directoryLocation, True, myMac)
 
-def tairDown(flaverText, oldMessage, targetIP, directoryLocation, myIP, globs):
-    layer4Send(flaverText, oldMessage, targetIP, directoryLocation, myIP)
+def tairDown(flaverText, oldMessage, targetIP, directoryLocation, myIP, myMac, globs):
+    layer4Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, myMac)
     saves = {}
     name, value = 0,0    
     for name, value in globs.items():
@@ -400,29 +400,12 @@ def layer1_5Reseave(directoryLocation):
     longTermSave(packetQFile, str(paskets))
     return imp
 
-macTable = { # needs to follow ARP next
-    "10.10.10.1": "00:00:00:00:00:01",
-    "10.10.10.2": "00:00:00:00:00:02",
-    "10.10.10.3": "00:00:00:00:00:03",
-    "10.10.10.4": "00:00:00:00:00:04",
-    "10.10.10.6": "00:00:00:00:00:06"
-}
-
-ipTable = {mac: ip for ip, mac in macTable.items()}
-
-def layer2Send(flaverText, network, oldMessage, targetIP, myIP, directoryLocation):
-    if targetIP == "0.0.0.0":
-        layer3TargetIP = oldMessage.split(",")[0]
-        targetMAC = macTable.get(layer3TargetIP, "FF:FF:FF:FF:FF:FF")
-    else:
-        targetMAC = macTable.get(targetIP, "FF:FF:FF:FF:FF:FF")
-
-    myMAC = macTable.get(myIP, "FF:FF:FF:FF:FF:FF")
-    message = targetMAC + "," + myMAC + "," + oldMessage # adds layer 2 frame
+def layer2Send(flaverText, network, oldMessage, targetMac, myMac, directoryLocation):
+    message = targetMac + "," + myMac + "," + oldMessage
     newMessage = "$s" + message.replace("$", "$$") + "$e"
     layer1_5Send(flaverText, network, newMessage, directoryLocation)
 
-def layer2Reseave(myIP, directoryLocation):
+def layer2Reseave(myMac, directoryLocation):
     bufferFile = directoryLocation + "/bufferFile.txt"
     file = Path(bufferFile)
     if not file.exists():
@@ -482,16 +465,13 @@ def layer2Reseave(myIP, directoryLocation):
 
     sp = message.split(",")
 
-    myMAC = macTable.get(myIP, "FF:FF:FF:FF:FF:FF")
-    sourceIP = ipTable.get(sp[1], "0.0.0.0")
-
-    if (sp[0] == myMAC or sp[0] == "FF:FF:FF:FF:FF:FF") and sp[1] != myMAC:
+    if (sp[0] == myMac or sp[0] == "FF:FF:FF:FF:FF:FF") and sp[1] != myMac:
         return [
             imput[0] + " | layer 2 reseaved for self",
             imput[1],
             True,
             ",".join(sp[2:]),
-            sourceIP
+            sp[1]
         ]
 
     return [
@@ -499,11 +479,11 @@ def layer2Reseave(myIP, directoryLocation):
         imput[1],
         False,
         ",".join(sp[2:]),
-        sourceIP
+        sp[1]
     ]
 
 
-def layer3Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, timeToLive, skipLine = -1, overRideSender = None):
+def layer3Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, timeToLive, myMac, skipLine = -1, overRideSender = None):
     routingTableFileName = directoryLocation+"/routingTableFile.txt"
     file = Path(routingTableFileName)
     if not file.exists():
@@ -530,13 +510,13 @@ def layer3Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, timeTo
         flaverText,
         [routingTable[targetIP][0]] if targetIP in routingTable else [i for i in seanPorts if i != skipLine],
         newMessage,
-        routingTable[targetIP][1] if targetIP in routingTable else "0.0.0.0",
-        myIP, directoryLocation
+        routingTable[targetIP][1] if targetIP in routingTable else "FF:FF:FF:FF:FF:FF",
+        myMac, directoryLocation
     )
 
 
 # Returning None means you are sending something
-def layer3Reseave(myIP, directoryLocation, beARouter):
+def layer3Reseave(myIP, directoryLocation, beARouter, myMac):
     routingTableFileName = directoryLocation+"/routingTableFile.txt"
     
     file = Path(routingTableFileName)
@@ -552,7 +532,7 @@ def layer3Reseave(myIP, directoryLocation, beARouter):
         with open(routingTableFileName, "w") as file:
             file.write(str(routingTable))
     # Receive from layer 2
-    imput = layer2Reseave(myIP, directoryLocation)
+    imput = layer2Reseave(myMac, directoryLocation)
 
     if imput[3] == None:
         return imput
@@ -585,6 +565,7 @@ def layer3Reseave(myIP, directoryLocation, beARouter):
             directoryLocation,
             myIP,
             int(sp[2])-1,
+            myMac,
             imput[1],
             sp[1]
         )
@@ -602,7 +583,7 @@ def layer3Reseave(myIP, directoryLocation, beARouter):
 
 
 
-def layer4Send(flaverText, oldMessage, targetIP, directoryLocation, myIP):
+def layer4Send(flaverText, oldMessage, targetIP, directoryLocation, myIP, myMac):
     layer4SetionList = eval(longTermLoad(directoryLocation+"/layer4SetionSenderListFile.txt", "{}"))
     layer4SendQ = eval(longTermLoad(directoryLocation+"/layer4SendQFile.txt", "[]"))
     time = int(longTermLoad(directoryLocation+"/clockFile.txt", "0"))
@@ -638,11 +619,11 @@ def layer4Send(flaverText, oldMessage, targetIP, directoryLocation, myIP):
     longTermSave(directoryLocation+"/layer4SetionSenderListFile.txt", str(layer4SetionList))
     longTermSave(directoryLocation+"/layer4SendQFile.txt", str(layer4SendQ))
     if message == None:
-        layer3Send(flaverText, None, None, directoryLocation, myIP, 0)
+        layer3Send(flaverText, None, None, directoryLocation, myIP, 0, myMac)
     else:
-        layer3Send(flaverText, message[3], message[1], directoryLocation, myIP, 5)
-def layer4Reseave(myIP, directoryLocation, beARouter):
-    imput = layer3Reseave(myIP, directoryLocation, beARouter)
+        layer3Send(flaverText, message[3], message[1], directoryLocation, myIP, 5, myMac)
+def layer4Reseave(myIP, directoryLocation, beARouter, myMac):
+    imput = layer3Reseave(myIP, directoryLocation, beARouter, myMac)
     layer4SetionSendList = eval(longTermLoad(directoryLocation+"/layer4SetionSenderListFile.txt", "{}"))
     layer4SetionList = eval(longTermLoad(directoryLocation+"/layer4SetionReseaverListFile.txt", "{}"))
     layer4ReseaveQ = eval(longTermLoad(directoryLocation+"/layer4ReseaveQFile.txt", "[]"))
