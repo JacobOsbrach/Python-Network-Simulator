@@ -339,7 +339,8 @@ def layer1Send(flaverText, network, message):
 def layer1Reseave(directoryLocation):
     flavorText = ""
     longTermSave(directoryLocation+"/clockFile.txt", str(int(longTermLoad(directoryLocation+"/clockFile.txt", "0"))+1))
-    imput = sys.stdin.read()
+    #imput = sys.stdin.read()
+    imput = sys.stdin.buffer.read().decode("latin-1")
     #flavorText = flavorText + " | layer 1 input message = " + imput.replace("\n", "$n")
     network = int(imput.split("\n")[0])
     seanPorts = eval(longTermLoad(directoryLocation+"/seanPortsFile.txt", "[]"))
