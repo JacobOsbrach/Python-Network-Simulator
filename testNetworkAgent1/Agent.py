@@ -9,5 +9,5 @@ imput = Layers.setup(myIP, myMAC, directoryLocation, globals())
 
 n += 1
 
-Layers.tairDown(imput[0]+"| n = " + str(chr(64+n)), str(chr(64+n)), "10.10.10.6", directoryLocation, myIP, myMAC, globals())
+Layers.tairDown(imput[0]+"| n = " + str(chr(64+n)), str(chr(64+n)), "10.10.10.5", directoryLocation, myIP, myMAC, globals())
 

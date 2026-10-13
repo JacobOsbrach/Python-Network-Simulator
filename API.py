@@ -26,14 +26,15 @@ listeners = [
     [],
     ["testNetworkAgent1", "testNetworkAgent2"],
     ["testNetworkAgent2", "testNetworkAgent3", "testNetworkAgent4"],
-    [],
-    ["testNetworkAgent4", "testNetworkAgent6"]
+    ["testNetworkAgent2", "testNetworkAgent5"],
+    ["testNetworkAgent4", "testNetworkAgent5", "testNetworkAgent6"]
 ]
 leagleTalkingPorts = {
     "testNetworkAgent1":{1},
-    "testNetworkAgent2":{1,2},
+    "testNetworkAgent2":{1,2,3},
     "testNetworkAgent3":{2},
     "testNetworkAgent4": {2,4},
+    "testNetworkAgent5": {3,4},
     "testNetworkAgent6": {4}
 }
 
