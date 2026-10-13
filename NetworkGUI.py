@@ -16,6 +16,7 @@ class NetworkGUI: # Creates the simulation window
             2: "Idle",
             3: "Idle",
             4: "Idle",
+            5: "Idle",
             6: "Idle"
         }
 
@@ -39,9 +40,9 @@ class NetworkGUI: # Creates the simulation window
         title = tk.Label(
             self.root,
             text="Network Simulation",
-            font=("Arial", 25)
+            font=("Arial", 15)
         )
-        title.pack(pady=10)
+        title.pack(pady=2)
 
         # draws the network topology
         self.canvas = tk.Canvas(
@@ -155,6 +156,27 @@ class NetworkGUI: # Creates the simulation window
             tags="agent4"
         )
 
+        # new Agent 5
+        self.canvas.create_rectangle(
+            900,
+            20,
+            1080,
+            200,
+            width=2,
+            tags="agent5Box"
+        )
+        self.canvas.create_image(
+            990,
+            65,
+            image=self.computer_image
+        )
+        self.canvas.create_text(
+            990, 150,
+            text="Agent 5\n10.10.10.5\nIdle",
+            font=("Arial", 10),
+            justify="center", width=165, tags="agent5"
+        )
+
         # Agent 6
         self.canvas.create_rectangle(
             900,
@@ -260,6 +282,33 @@ class NetworkGUI: # Creates the simulation window
             width=120
         )
 
+        # Line 3
+        self.line3 = self.canvas.create_line(
+            420,
+            140,
+            420,
+            8,
+            990,
+            8,
+            990,
+            20,
+            width=5,
+            fill="gray"
+        )
+        self.canvas.create_text(
+            565, 30,
+            text="Line 3",
+            font=("Arial", 13),
+            anchor="n"
+        )
+        self.line3_status = self.canvas.create_text(
+            565,
+            35,
+            text="",
+            font=("Arial", 10),
+            width=120
+        )
+
         # Line 4
         self.line4 = self.canvas.create_line(
             790,
@@ -268,6 +317,19 @@ class NetworkGUI: # Creates the simulation window
             350,
             width=5,
             fill="gray"
+        )
+
+        # Line 4 shared
+        self.canvas.create_line(
+            845,
+            350,
+            845,
+            110,
+            900,
+            110,
+            width=5,
+            fill="gray",
+            tags="line4Branch5"
         )
 
         self.canvas.create_text(
@@ -300,6 +362,15 @@ class NetworkGUI: # Creates the simulation window
             222,
             521,
             238,
+            fill="green",
+            state="hidden"
+        )
+
+        self.packet3 = self.canvas.create_oval(
+            412,
+            132,
+            428,
+            148,
             fill="green",
             state="hidden"
         )
@@ -463,6 +534,47 @@ class NetworkGUI: # Creates the simulation window
                     230
                 )
 
+        elif line == 3:
+
+            if message == "Idle" or message == "Waiting for next packet":
+                self.canvas.itemconfig(
+                    self.line3,
+                    fill="gray"
+                )
+
+                self.canvas.itemconfig(
+                    self.line3_status,
+                    text=""
+                )
+
+                self.canvas.itemconfig(
+                    self.packet3,
+                    state="hidden"
+                )
+
+            else:
+                self.canvas.itemconfig(
+                    self.line3,
+                    fill="green"
+                )
+
+                self.canvas.itemconfig(
+                    self.line3_status,
+                    text=message
+                )
+
+                self.canvas.itemconfig(
+                    self.packet3,
+                    state="normal"
+                )
+
+                self.animate_packet(
+                    self.packet3,
+                    420,
+                    990,
+                    8
+                )
+
         elif line == 4:
 
             if message == "Idle" or message == "Waiting for next packet":
@@ -470,6 +582,9 @@ class NetworkGUI: # Creates the simulation window
                     self.line4,
                     fill="gray"
                 )
+                self.canvas.itemconfig(
+                    "line4Branch5",
+                    fill="gray")
 
                 self.canvas.itemconfig(
                     self.line4_status,
@@ -486,6 +601,9 @@ class NetworkGUI: # Creates the simulation window
                     self.line4,
                     fill="green"
                 )
+                self.canvas.itemconfig(
+                    "line4Branch5",
+                    fill="green")
 
                 self.canvas.itemconfig(
                     self.line4_status,
@@ -527,6 +645,11 @@ class NetworkGUI: # Creates the simulation window
                 4,
                 "Processing"
             )
+
+        if "testNetworkAgent5.Agent" in message:
+            self.update_agent(
+                5,
+                "Processing")
 
         if "testNetworkAgent6.Agent" in message:
             self.update_agent(
@@ -573,6 +696,12 @@ class NetworkGUI: # Creates the simulation window
             self.canvas.itemconfig(
                 "agent4",
                 text=f"Agent 4\n{status}"
+            )
+
+        elif agent == 5:
+            self.canvas.itemconfig(
+                "agent5",
+                text=f"Agent 5\n10.10.10.5\n{status}"
             )
 
         elif agent == 6:
@@ -641,6 +770,12 @@ class NetworkGUI: # Creates the simulation window
                 text=repr(data)
             )
 
+        elif line == 3:
+            self.canvas.itemconfig(
+                self.line3_status,
+                text=repr(data)
+            )
+
         elif line == 4:
             self.canvas.itemconfig(
                 self.line4_status,
@@ -663,3 +798,4 @@ class NetworkGUI: # Creates the simulation window
         self.root.update()
 
         self.root.mainloop()
+

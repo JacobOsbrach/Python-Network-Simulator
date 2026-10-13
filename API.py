@@ -195,6 +195,8 @@ while True:
                         gui.update_agent(3, f"Sending to {i}")
                     elif i == "testNetworkAgent4":
                         gui.update_agent(4, f"Sending to {i}")
+                    elif i == "testNetworkAgent5":
+                        gui.update_agent(5, f"Sending to {i}") # new agent for loop
                     elif i == "testNetworkAgent6":
                         gui.update_agent(6, f"Sending to {i}")
             tosend = noise(
@@ -235,6 +237,8 @@ while True:
                     gui.update_agent(3, agentMessage)
                 elif i == "testNetworkAgent4":
                     gui.update_agent(4, agentMessage)
+                elif i == "testNetworkAgent5":
+                    gui.update_agent(5, agentMessage)
                 elif i == "testNetworkAgent6":
                     gui.update_agent(6, agentMessage)
             try:
