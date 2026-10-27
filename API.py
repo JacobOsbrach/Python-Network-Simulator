@@ -3,6 +3,7 @@ from tkinter import messagebox
 import Layers
 import os
 
+
 computerSpecificStuffFile = "computerSpecific.txt"
 defaultComputerSpecificStuff = """useGUI = False
 silenced = False
@@ -174,9 +175,20 @@ def getNextGobalPacket(networkNumber):
 
     return packet
 
+discoveryCycles = discoveryCycles = 6
+cycleCount = 0
 
 while True:
+
+    if cycleCount < discoveryCycles:
+        os.environ["NETWORK_PHASE"] = "discovery"
+        os.environ["DISCOVERY_AGENT"] = str(cycleCount + 1) if cycleCount < 6 else "0"
+    else:
+        os.environ["NETWORK_PHASE"] = "normal"
+        os.environ["DISCOVERY_AGENT"] = "0"
+
     lineWrights = [[] for _ in range(len(networkLines))]
+
     for j in range(len(networkLines)):
         inp = getNextGobalPacket(j)
         if not(silenced):
@@ -304,8 +316,11 @@ while True:
         gui.log_message(
             f"networkLines = {networkLines}"
         )
-    if not(silenced):
+    if not (silenced):
         print("-" * 30)
+
+    cycleCount += 1
+
     if useGUI:
         if not(quickSkip) and messagebox.askyesno(
                 "Network Simulation",
